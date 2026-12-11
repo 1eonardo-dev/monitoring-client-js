@@ -11,7 +11,7 @@ Primera versión.
 
 ### Agregado
 - Cliente para backends Node.js (Node 20+, sin dependencias de runtime, ESM y CJS) que
-  reporta a [Monitoring Platform](https://github.com/AldeaGlobalJinotega/monitoring-platform):
+  reporta a una plataforma de monitoreo de errores:
   `init`, `captureException`, `captureMessage`, `setUser`, `setTag`, `setContext`, `flush`, `close`.
 - **Nunca lanza**: los fallos internos van a `onError`.
 - Cola en memoria con envío por lotes (`POST /api/v1/events/batch`, con respaldo a

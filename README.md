@@ -1,7 +1,7 @@
 # monitoring-client-js
 
 Cliente JavaScript/TypeScript para reportar los errores de un **backend Node.js** a
-**Monitoring Platform**. Es el equivalente de los clientes PHP
+una **plataforma de monitoreo de errores** (por HTTP). Es el equivalente de los clientes PHP
 ([`monitoring-client`](https://github.com/1eonardo-dev/monitoring-client) y
 [`monitoring-client-legacy`](https://github.com/1eonardo-dev/monitoring-client-legacy)), con
 adaptadores para **Express**, **Fastify**, **NestJS** y **Next.js**.
@@ -26,9 +26,8 @@ npm install @1eonardo-dev/monitoring-client
 > npm install github:1eonardo-dev/monitoring-client-js
 > ```
 
-Necesitas una **URL** de la plataforma y la **API Key** de la aplicación (se genera en el panel:
-*Aplicaciones → tu aplicación → Generar API Key*). La aplicación debe tener plataforma
-**JavaScript** en el panel.
+Necesitas la **URL** del servidor de monitoreo y la **API Key** de tu aplicación (se genera en el
+panel de la plataforma). Registra la aplicación con plataforma **JavaScript**.
 
 ## Uso básico
 
@@ -153,7 +152,7 @@ Por defecto los adaptadores **no reportan errores HTTP < 500** (400, 404...); c�
 
 ### Datos sensibles
 
-El servidor **no sanea** lo que recibe (Monitoring Platform es de uso interno); el enmascarado
+El servidor **no sanea** lo que recibe (está pensado para uso interno); el enmascarado
 mínimo de arriba es el único. Si mandas más de lo que quieras guardar, amplía `scrubKeys` o usa
 `beforeSend`. El servidor solo acota el tamaño del `context` (profundidad 10, 50 000 caracteres por
 cadena y 256 KB en total; nunca descarta `stack`).
@@ -163,7 +162,7 @@ cadena y 256 KB en total; nunca descarta `stack`).
 Antes de terminar, vacía la cola: `await flush(3000)` (o `await close()`). Con `captureUncaught`
 ya se hace al capturar un error fatal.
 
-## Compatibilidad con la plataforma
+## Compatibilidad con el servidor
 
 El cliente envía a `POST /api/v1/events/batch` y, si el servidor no lo tiene (404), cae a
 `POST /api/v1/events` de a un evento. Autentica con el header `X-API-KEY`. Los eventos siguen el
@@ -171,8 +170,8 @@ esquema de la plataforma (`type`, `level`, `message`, `platform`, `version`, `fi
 `context`).
 
 `test/fixtures/` guarda los payloads que genera este cliente (`UPDATE_FIXTURES=1 npm test` los
-regenera). La plataforma mantiene una copia y comprueba en su suite que los acepta tal cual: al
-cambiar el formato de los eventos, actualiza también esa copia.
+regenera). El servidor de monitoreo mantiene una copia y comprueba en sus pruebas que los acepta tal
+cual: al cambiar el formato de los eventos, actualiza también esa copia.
 
 ## Desarrollo
 

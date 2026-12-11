@@ -12,7 +12,7 @@ const MAX_FINGERPRINT = 191;
 const MAX_BATCH = 20;
 
 /**
- * Cliente de Monitoring Platform. **Nunca lanza**: si algo falla (configuración
+ * Cliente del servicio de monitoreo de errores. **Nunca lanza**: si algo falla (configuración
  * incompleta, red, servidor caído), el error va a `onError` y tu aplicación
  * sigue funcionando.
  */

@@ -1,7 +1,7 @@
 {
     "name": "@1eonardo-dev/monitoring-client",
     "version": "0.1.0",
-    "description": "Cliente JavaScript/TypeScript para reportar los errores de backends Node.js (Express, Fastify, NestJS, Next.js) a Monitoring Platform.",
+    "description": "Cliente JavaScript/TypeScript para reportar los errores de backends Node.js (Express, Fastify, NestJS, Next.js) a una plataforma de monitoreo de errores.",
     "license": "MIT",
     "keywords": [
         "monitoring",
