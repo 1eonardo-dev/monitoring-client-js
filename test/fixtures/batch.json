@@ -1,0 +1,114 @@
+{
+  "events": [
+    {
+      "type": "exception",
+      "level": "error",
+      "message": "TypeError: Cannot read properties of undefined (reading 'id')",
+      "fingerprint": "js:12ac7878c058c08b7e15ba189b127f13",
+      "context": {
+        "name": "TypeError",
+        "stack": "TypeError: Cannot read properties of undefined (reading 'id')\n    at createOrder (/app/src/orders.js:42:9)\n    at handler (/app/src/routes.js:20:3)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)",
+        "cause": {
+          "name": "Error",
+          "message": "pedido sin cliente",
+          "stack": "Error: pedido sin cliente\n    at findCustomer (/app/src/customers.js:10:11)"
+        },
+        "environment": "production",
+        "request": {
+          "method": "POST",
+          "url": "/api/pedidos?dry=1",
+          "headers": {
+            "authorization": "[Filtered]",
+            "user-agent": "curl/8",
+            "x-request-id": "req-123"
+          },
+          "ip": "10.0.0.5",
+          "id": "req-123",
+          "query": {
+            "dry": "1"
+          },
+          "body": {
+            "producto": 5,
+            "password": "[Filtered]"
+          }
+        },
+        "request_id": "req-123",
+        "user": {
+          "id": 7,
+          "email": "ana@empresa.com",
+          "password": "[Filtered]"
+        },
+        "tags": {
+          "region": "eu"
+        },
+        "runtime": {
+          "node": "v24.0.0",
+          "platform": "linux",
+          "arch": "x64",
+          "pid": 1,
+          "uptime_s": 10,
+          "memory_mb": 80
+        }
+      },
+      "platform": "javascript",
+      "version": "2.5.1"
+    },
+    {
+      "type": "warning",
+      "level": "warning",
+      "message": "Cache lenta",
+      "fingerprint": "js:c10498c695bd70ece9e5a33f35da58a8",
+      "context": {
+        "environment": "production",
+        "user": {
+          "id": 7,
+          "email": "ana@empresa.com",
+          "password": "[Filtered]"
+        },
+        "tags": {
+          "region": "eu"
+        },
+        "extra": {
+          "ms": 1800
+        },
+        "runtime": {
+          "node": "v24.0.0",
+          "platform": "linux",
+          "arch": "x64",
+          "pid": 1,
+          "uptime_s": 10,
+          "memory_mb": 80
+        }
+      },
+      "platform": "javascript",
+      "version": "2.5.1"
+    },
+    {
+      "type": "log",
+      "level": "info",
+      "message": "Arranque completado",
+      "fingerprint": "js:fdc0cb648604b3eef6b998a522ff4fbd",
+      "context": {
+        "environment": "production",
+        "user": {
+          "id": 7,
+          "email": "ana@empresa.com",
+          "password": "[Filtered]"
+        },
+        "tags": {
+          "region": "eu"
+        },
+        "runtime": {
+          "node": "v24.0.0",
+          "platform": "linux",
+          "arch": "x64",
+          "pid": 1,
+          "uptime_s": 10,
+          "memory_mb": 80
+        }
+      },
+      "platform": "javascript",
+      "version": "2.5.1"
+    }
+  ]
+}
