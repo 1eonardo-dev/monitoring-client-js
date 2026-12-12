@@ -51,7 +51,11 @@ describe('aislamiento del núcleo', () => {
   it('cada adaptador es su propio entry point', () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
-    for (const name of ['express', 'fastify', 'nest', 'next']) expect(pkg.exports[`./${name}`], name).toBeDefined();
+    for (const name of ['express', 'fastify', 'nest', 'next']) {
+      expect(pkg.exports[`./${name}`], name).toBeDefined();
+      // TypeScript con moduleResolution "node" (el valor por defecto de NestJS) no lee `exports`: necesita typesVersions
+      expect(pkg.typesVersions['*'][name], `typesVersions de ${name}`).toEqual([`./dist/${name}.d.ts`]);
+    }
     // el punto de entrada principal no re-exporta ningún adaptador
     expect(readFileSync(join(ROOT, 'src/index.ts'), 'utf8')).not.toContain('adapters');
   });
