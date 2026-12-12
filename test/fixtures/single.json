@@ -8,8 +8,8 @@
     "stack": "TypeError: Cannot read properties of undefined (reading 'id')\n    at createOrder (/app/src/orders.js:42:9)\n    at handler (/app/src/routes.js:20:3)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)",
     "cause": {
       "name": "Error",
-      "message": "pedido sin cliente",
-      "stack": "Error: pedido sin cliente\n    at findCustomer (/app/src/customers.js:10:11)"
+      "message": "order without customer",
+      "stack": "Error: order without customer\n    at findCustomer (/app/src/customers.js:10:11)"
     },
     "environment": "production",
     "request": {
@@ -26,7 +26,7 @@
         "dry": "1"
       },
       "body": {
-        "producto": 5,
+        "product": 5,
         "password": "[Filtered]"
       }
     },

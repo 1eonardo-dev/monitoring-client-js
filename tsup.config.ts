@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup';
 
-// Un entry point por adaptador: se cargan solo si se importan, y el núcleo no
-// referencia ninguno (ni ningún framework).
+// One entry point per adapter: they are loaded only if imported, and the core
+// references none of them (nor any framework).
 export default defineConfig({
   entry: {
     index: 'src/index.ts',

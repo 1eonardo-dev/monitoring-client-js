@@ -1,7 +1,7 @@
 /**
- * Conversión a algo serializable y enmascarado mínimo. La plataforma es de uso
- * interno, así que por defecto solo se ocultan las credenciales evidentes;
- * `scrubKeys` lo amplía y `scrubKeys: []` lo desactiva.
+ * Conversion to something serializable, with minimal masking. The platform is for
+ * internal use, so by default only obvious credentials are hidden;
+ * `scrubKeys` extends that and `scrubKeys: []` turns it off.
  */
 
 export const FILTERED = '[Filtered]';
@@ -17,7 +17,7 @@ export interface SanitizeOptions {
 const DEFAULT_MAX_DEPTH = 8;
 const DEFAULT_MAX_STRING = 10_000;
 
-/** ¿La clave contiene alguna de las sensibles? (`accessToken`, `x-api-key`, `user_password`...) */
+/** Does the key contain any of the sensitive ones? (`accessToken`, `x-api-key`, `user_password`...) */
 function isSensitive(key: string, keys: string[]): boolean {
   if (keys.length === 0) return false;
   const lower = key.toLowerCase();
@@ -34,7 +34,7 @@ function walk(value: unknown, options: SanitizeOptions, depth: number, seen: Wea
 
   switch (typeof value) {
     case 'string':
-      return value.length > maxString ? `${value.slice(0, maxString)}… [truncado]` : value;
+      return value.length > maxString ? `${value.slice(0, maxString)}… [truncated]` : value;
     case 'number':
     case 'boolean':
     case 'undefined':
@@ -59,7 +59,7 @@ function walk(value: unknown, options: SanitizeOptions, depth: number, seen: Wea
   if (obj instanceof ArrayBuffer || ArrayBuffer.isView(obj)) return `[Binary ${(obj as ArrayBufferView).byteLength ?? 0} bytes]`;
 
   if (seen.has(obj)) return '[Circular]';
-  if (depth >= maxDepth) return '[profundidad máxima]';
+  if (depth >= maxDepth) return '[max depth]';
   seen.add(obj);
 
   try {
@@ -85,24 +85,24 @@ function walk(value: unknown, options: SanitizeOptions, depth: number, seen: Wea
     }
     return out;
   } finally {
-    // permite que el mismo objeto aparezca en dos ramas distintas (no es circular)
+    // lets the same object appear in two different branches (it is not circular)
     seen.delete(obj);
   }
 }
 
-/** Recorta un body (cadena, objeto o binario) a `maxChars` caracteres, enmascarando claves sensibles. */
+/** Truncates a body (string, object or binary) to `maxChars` characters, masking sensitive keys. */
 export function captureBodyValue(body: unknown, maxChars: number, keys: string[]): unknown {
   if (body === undefined || body === null || body === '') return undefined;
 
   if (typeof body === 'string') {
-    return body.length > maxChars ? `${body.slice(0, maxChars)}… [truncado]` : body;
+    return body.length > maxChars ? `${body.slice(0, maxChars)}… [truncated]` : body;
   }
 
   const clean = sanitize(body, { keys, maxString: maxChars });
   if (typeof clean === 'string') return clean;
-  // un objeto vacío no aporta nada (y PHP lo guardaría como `[]`)
+  // an empty object adds nothing (and PHP would store it as `[]`)
   if (clean && typeof clean === 'object' && !Array.isArray(clean) && Object.keys(clean).length === 0) return undefined;
 
   const json = JSON.stringify(clean);
-  return json.length > maxChars ? `${json.slice(0, maxChars)}… [truncado]` : clean;
+  return json.length > maxChars ? `${json.slice(0, maxChars)}… [truncated]` : clean;
 }

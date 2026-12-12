@@ -1,8 +1,8 @@
-/** Niveles y tipos que acepta `POST /api/v1/events` (ver docs/api.md). */
+/** Levels and types accepted by `POST /api/v1/events` (see docs/api.md). */
 export type Level = 'debug' | 'info' | 'warning' | 'error' | 'critical' | 'performance';
 export type EventType = 'crash' | 'exception' | 'error' | 'warning' | 'log' | 'performance' | 'custom';
 
-/** Evento tal como lo recibe el servidor. */
+/** Event as the server receives it. */
 export interface MonitoringEvent {
   type: EventType;
   level?: Level;
@@ -20,7 +20,7 @@ export interface User {
   [key: string]: unknown;
 }
 
-/** Lo que se captura de una petición HTTP (ya sin credenciales evidentes). */
+/** What is captured from an HTTP request (already without obvious credentials). */
 export interface RequestInfo {
   method?: string;
   url?: string;
@@ -33,50 +33,50 @@ export interface RequestInfo {
 }
 
 export interface MonitoringOptions {
-  /** URL base de la plataforma, p. ej. `https://monitoring.tu-empresa.com`. */
+  /** Base URL of the platform, e.g. `https://monitoring.your-company.com`. */
   url: string;
-  /** API Key de la aplicación (`mp_...`). */
+  /** Application API Key (`mp_...`). */
   apiKey: string;
-  /** Valor de `platform` de los eventos. Por defecto `javascript`. */
+  /** Value of the events' `platform` field. Defaults to `javascript`. */
   platform?: string;
-  /** Versión de tu aplicación (`version` de los eventos). */
+  /** Your application's version (the events' `version`). */
   version?: string;
-  /** Entorno (`production`, `staging`...); va en el contexto. */
+  /** Environment (`production`, `staging`...); goes in the context. */
   environment?: string;
-  /** Última oportunidad para modificar un evento; devuelve `null` para descartarlo. */
+  /** Last chance to modify an event; return `null` to discard it. */
   beforeSend?: (event: MonitoringEvent) => MonitoringEvent | null;
-  /** Claves cuyo valor se oculta en el contexto (sin distinguir mayúsculas). `[]` desactiva el enmascarado. */
+  /** Keys whose value is hidden in the context (case-insensitive). `[]` turns masking off. */
   scrubKeys?: string[];
-  /** Captura el body de las peticiones (recortado). Por defecto `true`. */
+  /** Captures the request body (truncated). Defaults to `true`. */
   captureBody?: boolean;
-  /** Tamaño máximo del body capturado, en caracteres. Por defecto 8192. */
+  /** Maximum size of the captured body, in characters. Defaults to 8192. */
   maxBodyBytes?: number;
-  /** Timeout de cada envío. Por defecto 5000 ms. */
+  /** Timeout of each send. Defaults to 5000 ms. */
   timeoutMs?: number;
-  /** Eventos por envío (máx. 20, el tope del servidor). Por defecto 20. */
+  /** Events per send (max. 20, the server's cap). Defaults to 20. */
   batchSize?: number;
-  /** Cada cuánto se envía lo acumulado. Por defecto 2000 ms. */
+  /** How often accumulated events are sent. Defaults to 2000 ms. */
   flushIntervalMs?: number;
-  /** Eventos que se guardan en memoria esperando envío; al pasarse se descartan los más viejos. Por defecto 100. */
+  /** Events kept in memory waiting to be sent; once exceeded, the oldest are dropped. Defaults to 100. */
   maxQueueSize?: number;
-  /** Reintentos de un envío fallido (429, 5xx, red). Por defecto 3. */
+  /** Retries of a failed send (429, 5xx, network). Defaults to 3. */
   maxRetries?: number;
-  /** Ignora un error idéntico visto hace menos de N ms. Por defecto 0 (apagado: el servidor cuenta las repeticiones). */
+  /** Ignores an identical error seen less than N ms ago. Defaults to 0 (off: the server counts repetitions). */
   dedupeWindowMs?: number;
-  /** Captura `uncaughtException` y `unhandledRejection`. Por defecto `false`. */
+  /** Captures `uncaughtException` and `unhandledRejection`. Defaults to `false`. */
   captureUncaught?: boolean;
-  /** Envía lo pendiente antes de que el proceso termine. Por defecto `true`. */
+  /** Sends what is pending before the process exits. Defaults to `true`. */
   flushOnExit?: boolean;
   /**
-   * Implementación de `fetch`. Por defecto, el global (Node 18+); en Node anterior se usan los módulos
-   * `http`/`https`, sin dependencias. Sirve para pruebas o para pasar un `fetch` con proxy.
+   * `fetch` implementation. Defaults to the global one (Node 18+); on older Node the `http`/`https`
+   * modules are used, with no dependencies. Useful for tests or for passing a `fetch` with a proxy.
    */
   fetch?: typeof fetch;
-  /** Se llama con los fallos internos del cliente (que nunca se lanzan). */
+  /** Called with the client's internal failures (which are never thrown). */
   onError?: (error: unknown) => void;
 }
 
-/** Opciones de una captura puntual. */
+/** Options for a single capture. */
 export interface CaptureOptions {
   level?: Level;
   type?: EventType;

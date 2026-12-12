@@ -3,9 +3,9 @@ import type { RequestLike } from './request.js';
 import type { CaptureOptions, Level, MonitoringOptions, User } from './types.js';
 
 /**
- * Cliente global: `init()` lo crea una vez al arrancar y el resto de las
- * funciones lo usan, así no hay que pasarlo por todo el código. Si no se llamó
- * a `init()`, todas son no-ops (nunca lanzan).
+ * Global client: `init()` creates it once at startup and the other functions
+ * use it, so it doesn't have to be passed around the code. If `init()` was not
+ * called, they are all no-ops (they never throw).
  */
 let globalClient: MonitoringClient | undefined;
 
@@ -38,7 +38,7 @@ export function setContext(name: string, value: unknown): void {
   globalClient?.setContext(name, value);
 }
 
-/** Abre el contexto de una petición con el cliente global (sin cliente, solo ejecuta `fn`). */
+/** Opens a request context with the global client (without a client, it just runs `fn`). */
 export function runWithRequest<T>(request: RequestLike, fn: () => T): T {
   return globalClient ? globalClient.runWithRequest(request, fn) : fn();
 }

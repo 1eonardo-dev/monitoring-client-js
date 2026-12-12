@@ -12,24 +12,24 @@ function sources(dir: string): string[] {
   });
 }
 
-/** Cada especificador de import (estático, dinámico o `require`) de un archivo. */
+/** Every import specifier (static, dynamic or `require`) of a file. */
 function specifiers(file: string): string[] {
   const text = readFileSync(file, 'utf8');
   return [...text.matchAll(/(?:from|import\(|require\()\s*['"]([^'"]+)['"]/g)].map((m) => m[1]!);
 }
 
-describe('aislamiento del núcleo', () => {
+describe('core isolation', () => {
   const files = sources(join(ROOT, 'src'));
 
-  it('ningún archivo importa un framework: solo rutas relativas y módulos que trae Node', () => {
+  it('no file imports a framework: only relative paths and modules that ship with Node', () => {
     for (const file of files) {
       for (const spec of specifiers(file)) {
-        expect(spec.startsWith('.') || builtinModules.includes(spec), `${file} importa «${spec}»`).toBe(true);
+        expect(spec.startsWith('.') || builtinModules.includes(spec), `${file} imports "${spec}"`).toBe(true);
       }
     }
   });
 
-  it('el núcleo no importa ningún adaptador', () => {
+  it('the core does not import any adapter', () => {
     const core = files.filter((f) => !f.includes('adapters'));
 
     expect(core.length).toBeGreaterThan(5);
@@ -38,7 +38,7 @@ describe('aislamiento del núcleo', () => {
     }
   });
 
-  it('los frameworks son peers opcionales y no hay dependencias de runtime', () => {
+  it('frameworks are optional peers and there are no runtime dependencies', () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
     expect(pkg.dependencies).toBeUndefined();
@@ -48,15 +48,15 @@ describe('aislamiento del núcleo', () => {
     }
   });
 
-  it('cada adaptador es su propio entry point', () => {
+  it('each adapter is its own entry point', () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
     for (const name of ['express', 'fastify', 'nest', 'next']) {
       expect(pkg.exports[`./${name}`], name).toBeDefined();
-      // TypeScript con moduleResolution "node" (el valor por defecto de NestJS) no lee `exports`: necesita typesVersions
-      expect(pkg.typesVersions['*'][name], `typesVersions de ${name}`).toEqual([`./dist/${name}.d.ts`]);
+      // TypeScript with moduleResolution "node" (NestJS's default) does not read `exports`: it needs typesVersions
+      expect(pkg.typesVersions['*'][name], `typesVersions for ${name}`).toEqual([`./dist/${name}.d.ts`]);
     }
-    // el punto de entrada principal no re-exporta ningún adaptador
+    // the main entry point does not re-export any adapter
     expect(readFileSync(join(ROOT, 'src/index.ts'), 'utf8')).not.toContain('adapters');
   });
 });

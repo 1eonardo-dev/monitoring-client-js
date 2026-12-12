@@ -25,7 +25,7 @@ function make(replies: Parameters<typeof fakeFetch>[0], extra: Partial<Construct
   return { transport, calls, errors };
 }
 
-/** Deja correr los temporizadores falsos mientras la promesa se resuelve. */
+/** Lets the fake timers run while the promise resolves. */
 async function settle<T>(promise: Promise<T>, ms = 120_000): Promise<T> {
   await vi.advanceTimersByTimeAsync(ms);
   return promise;
@@ -35,7 +35,7 @@ describe('Transport', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('envía lo acumulado en un solo lote con la API Key', async () => {
+  it('sends what has accumulated in a single batch with the API Key', async () => {
     const { transport, calls } = make([201]);
 
     transport.enqueue(event(1));
@@ -49,7 +49,7 @@ describe('Transport', () => {
     expect(transport.pending).toBe(0);
   });
 
-  it('envía solo, tras el intervalo, lo que se acumuló', async () => {
+  it('sends on its own, after the interval, what has accumulated', async () => {
     const { transport, calls } = make([201], { flushIntervalMs: 1000 });
 
     transport.enqueue(event(1));
@@ -60,7 +60,7 @@ describe('Transport', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('envía de inmediato al llenarse el lote y parte lo que sobra', async () => {
+  it('sends immediately when the batch fills up and splits the remainder', async () => {
     const { transport, calls } = make([201], { batchSize: 2 });
 
     for (let i = 1; i <= 5; i++) transport.enqueue(event(i));
@@ -69,7 +69,7 @@ describe('Transport', () => {
     expect(calls.map((c) => c.body.events.length)).toEqual([2, 2, 1]);
   });
 
-  it('reintenta ante 5xx con espera creciente y termina entregando', async () => {
+  it('retries on 5xx with growing backoff and ends up delivering', async () => {
     const { transport, calls, errors } = make([503, 502, 201]);
 
     transport.enqueue(event(1));
@@ -80,32 +80,32 @@ describe('Transport', () => {
     expect(transport.pending).toBe(0);
   });
 
-  it('respeta Retry-After en un 429', async () => {
+  it('honors Retry-After on a 429', async () => {
     const { transport, calls } = make([{ status: 429, headers: { 'Retry-After': '7' } }, 201]);
 
     transport.enqueue(event(1));
     const done = transport.flush();
 
     await vi.advanceTimersByTimeAsync(6000);
-    expect(calls).toHaveLength(1); // todavía esperando
+    expect(calls).toHaveLength(1); // still waiting
     await vi.advanceTimersByTimeAsync(1500);
     await done;
 
     expect(calls).toHaveLength(2);
   });
 
-  it('tras agotar los reintentos descarta el lote y avisa, sin lanzar', async () => {
+  it('after exhausting retries it drops the batch and notifies, without throwing', async () => {
     const { transport, calls, errors } = make([500]);
 
     transport.enqueue(event(1));
     await expect(settle(transport.flush())).resolves.toBeUndefined();
 
-    expect(calls).toHaveLength(3); // intento inicial + 2 reintentos
+    expect(calls).toHaveLength(3); // initial attempt + 2 retries
     expect(errors).toHaveLength(1);
     expect(transport.dropped).toBe(1);
   });
 
-  it('un fallo de red se reintenta y no lanza', async () => {
+  it('a network failure is retried and does not throw', async () => {
     const { transport, calls, errors } = make([new Error('ECONNREFUSED'), 201]);
 
     transport.enqueue(event(1));
@@ -115,7 +115,7 @@ describe('Transport', () => {
     expect(errors).toHaveLength(0);
   });
 
-  it.each([401, 403, 422])('un %i se descarta sin reintentar', async (status) => {
+  it.each([401, 403, 422])('a %i is dropped without retrying', async (status) => {
     const { transport, calls, errors } = make([status]);
 
     transport.enqueue(event(1));
@@ -127,7 +127,7 @@ describe('Transport', () => {
     expect(transport.dropped).toBe(1);
   });
 
-  it('si el servidor no tiene /events/batch (404) envía de a uno a /events', async () => {
+  it('if the server has no /events/batch (404) it sends one by one to /events', async () => {
     const { transport, calls, errors } = make([404, 201, 201, 201]);
 
     for (let i = 1; i <= 3; i++) transport.enqueue(event(i));
@@ -138,13 +138,13 @@ describe('Transport', () => {
     expect(calls.slice(1).map((c) => c.body.message)).toEqual(['e1', 'e2', 'e3']);
     expect(errors).toHaveLength(0);
 
-    // y se recuerda: el siguiente envío ya va directo a /events
+    // and it is remembered: the next send goes straight to /events
     transport.enqueue(event(4));
     await settle(transport.flush());
     expect(calls.at(-1)!.url).toBe('https://monitoring.example.com/api/v1/events');
   });
 
-  it('sin batch, un evento inválido se descarta y los demás siguen', async () => {
+  it('without batch, an invalid event is dropped and the rest continue', async () => {
     const { transport, calls } = make([404, 201, 422, 201]);
 
     for (let i = 1; i <= 3; i++) transport.enqueue(event(i));
@@ -155,7 +155,7 @@ describe('Transport', () => {
     expect(transport.pending).toBe(0);
   });
 
-  it('con la cola llena descarta los más viejos', async () => {
+  it('with a full queue it drops the oldest', async () => {
     const { transport, calls } = make([201], { maxQueueSize: 3, batchSize: 20 });
 
     for (let i = 1; i <= 5; i++) transport.enqueue(event(i));
@@ -165,8 +165,8 @@ describe('Transport', () => {
     expect(transport.dropped).toBe(2);
   });
 
-  it('flush con timeout no espera más de lo indicado', async () => {
-    const { transport } = make([503]); // reintentos largos
+  it('flush with timeout does not wait longer than indicated', async () => {
+    const { transport } = make([503]); // long retries
 
     transport.enqueue(event(1));
     const done = transport.flush(50);
@@ -175,7 +175,7 @@ describe('Transport', () => {
     await expect(done).resolves.toBeUndefined();
   });
 
-  it('close envía lo pendiente y después ignora eventos nuevos', async () => {
+  it('close sends what is pending and then ignores new events', async () => {
     const { transport, calls } = make([201]);
 
     transport.enqueue(event(1));

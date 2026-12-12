@@ -1,19 +1,19 @@
 import * as http from 'http';
 import * as https from 'https';
 
-/** Lo único que el transporte necesita de una respuesta HTTP. */
+/** The only thing the transport needs from an HTTP response. */
 export interface HttpResponse {
   status: number;
-  /** Valor del header `Retry-After`, si vino. */
+  /** Value of the `Retry-After` header, if present. */
   retryAfter: string | null;
 }
 
-/** Envía un POST y devuelve el código de respuesta. Rechaza si no hubo respuesta (red, timeout). */
+/** Sends a POST and returns the response status. Rejects if there was no response (network, timeout). */
 export type Sender = (url: string, body: string, headers: Record<string, string>, timeoutMs: number) => Promise<HttpResponse>;
 
 /**
- * Envío con `fetch` (el global de Node 18+, o el que se inyecte con la opción
- * `fetch`). El timeout se aplica con `AbortController`.
+ * Sending with `fetch` (Node 18+'s global, or the one injected through the
+ * `fetch` option). The timeout is applied with `AbortController`.
  */
 export function fetchSender(fetchImpl: typeof fetch): Sender {
   return async (url, body, headers, timeoutMs) => {
@@ -23,7 +23,7 @@ export function fetchSender(fetchImpl: typeof fetch): Sender {
     try {
       const response = await fetchImpl(url, { method: 'POST', headers, body, signal: controller?.signal });
 
-      // no hace falta el cuerpo; se descarta para liberar la conexión
+      // the body isn't needed; it is discarded to free the connection
       void response.body?.cancel().catch(() => undefined);
 
       return { status: response.status, retryAfter: response.headers.get('retry-after') };
@@ -34,8 +34,8 @@ export function fetchSender(fetchImpl: typeof fetch): Sender {
 }
 
 /**
- * Envío con los módulos `http`/`https` de Node, sin `fetch` ni dependencias:
- * lo que usa el cliente en Node anterior a 18 (hasta Node 14).
+ * Sending with Node's `http`/`https` modules, with no `fetch` and no dependencies:
+ * what the client uses on Node older than 18 (down to Node 14).
  */
 export function nodeSender(): Sender {
   return (url, body, headers, timeoutMs) =>
@@ -53,7 +53,7 @@ export function nodeSender(): Sender {
       const request = transport.request(
         {
           protocol: target.protocol,
-          // los literales IPv6 vienen entre corchetes en `URL.hostname`
+          // IPv6 literals come wrapped in brackets in `URL.hostname`
           hostname: target.hostname.replace(/^\[|\]$/g, ''),
           port: target.port || undefined,
           path: `${target.pathname}${target.search}`,
@@ -67,11 +67,11 @@ export function nodeSender(): Sender {
             const retryAfter = response.headers['retry-after'];
             resolve({ status: response.statusCode ?? 0, retryAfter: Array.isArray(retryAfter) ? (retryAfter[0] ?? null) : (retryAfter ?? null) });
           });
-          response.resume(); // el cuerpo no importa; hay que consumirlo para liberar la conexión
+          response.resume(); // the body doesn't matter; it must be consumed to free the connection
         },
       );
 
-      request.on('timeout', () => request.destroy(new Error(`timeout de ${timeoutMs} ms`)));
+      request.on('timeout', () => request.destroy(new Error(`timeout after ${timeoutMs} ms`)));
       request.on('error', reject);
       request.end(body);
     });

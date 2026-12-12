@@ -2,9 +2,9 @@ import { captureBodyValue, sanitize } from './sanitize.js';
 import type { RequestInfo } from './types.js';
 
 /**
- * Forma mínima de una petición HTTP: la cumplen `IncomingMessage`, la de Express
- * y la de Fastify sin importar ninguno de los tres. Los adaptadores la rellenan
- * con lo que cada framework expone.
+ * Minimal shape of an HTTP request: satisfied by `IncomingMessage`, Express's
+ * and Fastify's without importing any of the three. Adapters fill it in
+ * with whatever each framework exposes.
  */
 export interface RequestLike {
   method?: string;
@@ -25,7 +25,7 @@ export interface DescribeOptions {
   maxBodyBytes: number;
 }
 
-/** Headers como objeto plano en minúsculas: acepta objetos de Node y `Headers` de fetch. */
+/** Headers as a plain lowercase object: accepts Node objects and fetch `Headers`. */
 export function headersToObject(headers: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   if (!headers || typeof headers !== 'object') return out;
@@ -57,7 +57,7 @@ export function describeRequest(req: RequestLike, options: DescribeOptions): Req
     id: req.id ?? headers['x-request-id'],
   };
 
-  // vacíos se omiten: `{}` viaja como objeto vacío y PHP lo guardaría como `[]`
+  // empty ones are omitted: `{}` travels as an empty object and PHP would store it as `[]`
   const query = req.query === undefined ? undefined : sanitize(req.query, { keys: options.keys });
   const params = req.params === undefined ? undefined : sanitize(req.params, { keys: options.keys });
   if (isFilled(query)) info.query = query;

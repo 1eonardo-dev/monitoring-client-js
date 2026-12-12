@@ -9,8 +9,8 @@ export interface Call {
 type Reply = number | Error | { status: number; headers?: Record<string, string> };
 
 /**
- * `fetch` falso: responde con la lista dada (el último valor se repite) y
- * guarda cada petición para inspeccionarla.
+ * Fake `fetch`: replies with the given list (the last value repeats) and
+ * records each request so it can be inspected.
  */
 export function fakeFetch(replies: Reply[] = [201]) {
   const calls: Call[] = [];

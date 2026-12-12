@@ -3,12 +3,12 @@ import type { RequestLike } from './request.js';
 import type { User } from './types.js';
 
 /**
- * Contexto de una unidad de trabajo (normalmente una petición HTTP): lo que se
- * adjunta a cualquier error capturado mientras dura, sin tener que pasarlo a
- * mano por cada función. Usa `AsyncLocalStorage`, así que sobrevive a `await`.
+ * Context of a unit of work (normally an HTTP request): what gets attached to
+ * any error captured while it lasts, without having to pass it by hand
+ * through every function. Uses `AsyncLocalStorage`, so it survives `await`.
  */
 export interface Scope {
-  /** La petición en curso; se describe al capturar, para incluir lo que los middlewares agreguen después (body, usuario...). */
+  /** The request in progress; described at capture time, to include what middlewares add later (body, user...). */
   source?: RequestLike;
   user?: User;
   tags: Record<string, string | number | boolean>;
@@ -21,7 +21,7 @@ export function newScope(initial: Partial<Scope> = {}): Scope {
   return { tags: {}, extra: {}, ...initial };
 }
 
-/** Ejecuta `fn` con un scope propio: lo que se ponga en él no escapa de la petición. */
+/** Runs `fn` with its own scope: whatever is set in it does not escape the request. */
 export function runWithScope<T>(scope: Scope, fn: () => T): T {
   return storage.run(scope, fn);
 }

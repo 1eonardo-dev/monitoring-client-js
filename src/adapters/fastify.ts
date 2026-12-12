@@ -2,7 +2,7 @@ import type { MonitoringClient } from '../client.js';
 import type { RequestLike } from '../request.js';
 import { captureWithRequest, resolveClient, type AdapterOptions } from './common.js';
 
-/** Forma mínima de la petición de Fastify (sin importar `fastify`). */
+/** Minimal shape of Fastify's request (without importing `fastify`). */
 export type FastifyRequestLike = RequestLike & { user?: unknown };
 
 interface FastifyInstanceLike {
@@ -15,8 +15,8 @@ export interface FastifyOptions extends AdapterOptions<FastifyRequestLike> {
 }
 
 /**
- * Plugin de Fastify: `await app.register(monitoringPlugin, { client })`.
- * Abre el contexto en `onRequest` y reporta en `onError`.
+ * Fastify plugin: `await app.register(monitoringPlugin, { client })`.
+ * Opens the context in `onRequest` and reports in `onError`.
  */
 export function monitoringPlugin(fastify: FastifyInstanceLike, options: FastifyOptions, done: (error?: Error) => void): void {
   fastify.addHook('onRequest', (request, _reply, hookDone) => {
@@ -35,7 +35,7 @@ export function monitoringPlugin(fastify: FastifyInstanceLike, options: FastifyO
       const client = resolveClient(options);
       if (client) captureWithRequest(client, request, error, options);
     } catch {
-      // reportar nunca debe afectar a la respuesta
+      // reporting must never affect the response
     }
 
     hookDone();
@@ -44,7 +44,7 @@ export function monitoringPlugin(fastify: FastifyInstanceLike, options: FastifyO
   done();
 }
 
-// Sin encapsulación: los hooks valen para toda la aplicación (lo mismo que hace `fastify-plugin`).
+// No encapsulation: the hooks apply to the whole application (same as `fastify-plugin` does).
 Object.assign(monitoringPlugin, {
   [Symbol.for('skip-override')]: true,
   [Symbol.for('fastify.display-name')]: 'monitoring-client',

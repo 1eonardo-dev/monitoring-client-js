@@ -1,27 +1,27 @@
 # Changelog
 
-Todos los cambios relevantes de este proyecto se documentan en este archivo.
+All notable changes to this project are documented in this file.
 
-El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
-el proyecto usa [versionado semántico](https://semver.org/lang/es/).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
+this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [1.0.0] — 2026-12-12
 
-Primera versión.
+First release.
 
-### Agregado
-- Cliente para backends Node.js (**Node 14 o superior**, sin dependencias de runtime, ESM y CJS) que
-  reporta a una plataforma de monitoreo de errores:
+### Added
+- Client for Node.js backends (**Node 14 or later**, no runtime dependencies, ESM and CJS) that
+  reports to an error-monitoring platform:
   `init`, `captureException`, `captureMessage`, `setUser`, `setTag`, `setContext`, `flush`, `close`.
-- Envío con `fetch` (Node 18+) o, en Node 14 a 17, con los módulos `http`/`https` de Node, sin
-  dependencias; compilado para Node 14 y probado ahí con una prueba de humo (`npm run smoke`).
-- **Nunca lanza**: los fallos internos van a `onError`.
-- Cola en memoria con envío por lotes (`POST /api/v1/events/batch`, con respaldo a
-  `/api/v1/events`) y reintentos ante 429, 5xx y fallos de red que respetan `Retry-After`.
-- Huella de agrupación (`fingerprint`) calculada con el nombre del error y sus primeros frames.
-- Contexto por petición con `AsyncLocalStorage`: método, URL, query, headers, body recortado,
-  usuario, id de petición, valores propios y datos del entorno.
-- Enmascarado mínimo y configurable de credenciales (`scrubKeys`) y `beforeSend`.
-- Captura opcional de `uncaughtException` y `unhandledRejection` (`captureUncaught`).
-- Adaptadores como entry points independientes, sin importar ningún framework:
-  `/express`, `/fastify`, `/nest` y `/next`.
+- Sending with `fetch` (Node 18+) or, on Node 14 to 17, with Node's `http`/`https` modules, with no
+  dependencies; built for Node 14 and tested there with a smoke test (`npm run smoke`).
+- **Never throws**: internal failures go to `onError`.
+- In-memory queue with batched sending (`POST /api/v1/events/batch`, falling back to
+  `/api/v1/events`) and retries on 429, 5xx and network failures that honor `Retry-After`.
+- Grouping fingerprint (`fingerprint`) computed from the error name and its first frames.
+- Per-request context with `AsyncLocalStorage`: method, URL, query, headers, truncated body,
+  user, request id, custom values and environment data.
+- Minimal, configurable credential masking (`scrubKeys`) and `beforeSend`.
+- Optional capture of `uncaughtException` and `unhandledRejection` (`captureUncaught`).
+- Adapters as independent entry points, without importing any framework:
+  `/express`, `/fastify`, `/nest` and `/next`.
