@@ -4,16 +4,16 @@ import type { RequestLike } from '../request.js';
 import type { CaptureOptions, User } from '../types.js';
 
 /**
- * Opciones comunes de todos los adaptadores. Los adaptadores no importan el
- * framework (usan tipos estructurales propios), así que no añaden dependencias
- * ni afectan al núcleo: solo se cargan si se importan.
+ * Options common to all adapters. Adapters don't import the framework (they use
+ * their own structural types), so they add no dependencies and don't affect the
+ * core: they are only loaded if imported.
  */
 export interface AdapterOptions<Req = unknown> {
-  /** Cliente a usar; por defecto el global de `init()`. */
+  /** Client to use; defaults to the global one from `init()`. */
   client?: MonitoringClient;
-  /** Usuario de la petición (por ejemplo, `req.user` de passport), si lo hay. */
+  /** User of the request (for example, passport's `req.user`), if any. */
   user?: (request: Req) => User | null | undefined;
-  /** Decide si un error se reporta. Por defecto no se reportan los errores HTTP < 500 (400, 404...). */
+  /** Decides whether an error is reported. By default HTTP errors < 500 (400, 404...) are not reported. */
   shouldCapture?: (error: unknown) => boolean;
 }
 
@@ -21,7 +21,7 @@ export function resolveClient(options: { client?: MonitoringClient }): Monitorin
   return options.client ?? getClient();
 }
 
-/** Código HTTP de un error si lo trae (`status`, `statusCode` o `getStatus()` de NestJS). */
+/** HTTP status of an error if it carries one (`status`, `statusCode` or NestJS's `getStatus()`). */
 export function httpStatusOf(error: unknown): number | undefined {
   if (!error || typeof error !== 'object') return undefined;
 
@@ -31,16 +31,16 @@ export function httpStatusOf(error: unknown): number | undefined {
   return typeof status === 'number' ? status : undefined;
 }
 
-/** Por defecto solo los errores del servidor (5xx) o los que no son HTTP. */
+/** By default only server errors (5xx) or non-HTTP ones. */
 export function defaultShouldCapture(error: unknown): boolean {
   const status = httpStatusOf(error);
   return status === undefined || status >= 500;
 }
 
 /**
- * Captura `error` con los datos de `request`: dentro del contexto de la
- * petición si ya hay uno (conserva el usuario y los valores propios que se
- * hayan puesto), o abriéndolo en el momento.
+ * Captures `error` with the data of `request`: inside the request context if
+ * there already is one (keeping the user and any custom values that were
+ * set), or opening it on the spot.
  */
 export function captureWithRequest<Req extends RequestLike>(
   client: MonitoringClient,

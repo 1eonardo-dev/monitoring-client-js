@@ -5,7 +5,7 @@ const stack = (line: number, file = '/app/src/orders.js') =>
   `TypeError: x\n    at createOrder (${file}:${line}:9)\n    at handler (/app/src/routes.js:20:3)\n    at node:internal/process:1:1`;
 
 describe('computeFingerprint', () => {
-  it('es estable y cabe en el límite del servidor', () => {
+  it('is stable and fits within the server limit', () => {
     const fp = computeFingerprint('TypeError', 'x', stack(10));
 
     expect(fp).toBe(computeFingerprint('TypeError', 'x', stack(10)));
@@ -13,20 +13,20 @@ describe('computeFingerprint', () => {
     expect(fp.length).toBeLessThanOrEqual(191);
   });
 
-  it('agrupa el mismo origen aunque cambie el mensaje o la ruta del archivo', () => {
-    const a = computeFingerprint('TypeError', 'pedido 11 no existe', stack(10, '/app/src/orders.js'));
-    const b = computeFingerprint('TypeError', 'pedido 99 no existe', stack(10, 'C:\\deploy\\v2\\orders.js'));
+  it('groups the same origin even if the message or the file path changes', () => {
+    const a = computeFingerprint('TypeError', 'order 11 does not exist', stack(10, '/app/src/orders.js'));
+    const b = computeFingerprint('TypeError', 'order 99 does not exist', stack(10, 'C:\\deploy\\v2\\orders.js'));
 
     expect(a).toBe(b);
   });
 
-  it('separa orígenes distintos', () => {
+  it('separates different origins', () => {
     expect(computeFingerprint('TypeError', 'x', stack(10))).not.toBe(computeFingerprint('TypeError', 'x', stack(11)));
     expect(computeFingerprint('TypeError', 'x', stack(10))).not.toBe(computeFingerprint('RangeError', 'x', stack(10)));
   });
 
-  it('sin frames usa el mensaje con los números normalizados', () => {
-    expect(computeFingerprint('message', 'usuario 5 falló')).toBe(computeFingerprint('message', 'usuario 77 falló'));
-    expect(computeFingerprint('message', 'usuario 5 falló')).not.toBe(computeFingerprint('message', 'otra cosa'));
+  it('without frames it uses the message with normalized numbers', () => {
+    expect(computeFingerprint('message', 'user 5 failed')).toBe(computeFingerprint('message', 'user 77 failed'));
+    expect(computeFingerprint('message', 'user 5 failed')).not.toBe(computeFingerprint('message', 'something else'));
   });
 });

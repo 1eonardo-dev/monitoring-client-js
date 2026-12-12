@@ -1,67 +1,61 @@
 # monitoring-client-js
 
-Cliente JavaScript/TypeScript para reportar los errores de un **backend Node.js** a
-una **plataforma de monitoreo de errores** (por HTTP). Es el equivalente de los clientes PHP
-([`monitoring-client`](https://github.com/1eonardo-dev/monitoring-client) y
-[`monitoring-client-legacy`](https://github.com/1eonardo-dev/monitoring-client-legacy)), con
-adaptadores para **Express**, **Fastify**, **NestJS** y **Next.js**.
+JavaScript/TypeScript client that reports the errors of a **Node.js backend** to an
+**error-monitoring platform** (over HTTP). It is the counterpart of the PHP clients
+([`monitoring-client`](https://github.com/1eonardo-dev/monitoring-client) and
+[`monitoring-client-legacy`](https://github.com/1eonardo-dev/monitoring-client-legacy)), with
+adapters for **Express**, **Fastify**, **NestJS** and **Next.js**.
 
-- Sin dependencias de runtime. Node.js **14 o superior** (`fetch` nativo si existe; si no, `http`/`https`). ESM y CommonJS, con tipos.
-- **Nunca lanza**: si la red o el servidor fallan, el error va a `onError` y tu app sigue funcionando.
-- Acumula los errores y los envía **por lotes** (`POST /api/v1/events/batch`), con reintentos
-  (429, 5xx, red) que respetan `Retry-After`.
-- Captura el **contexto de cada petición** (método, URL, query, headers, body recortado, usuario,
-  id de petición), además de valores propios y datos del entorno.
-- Los adaptadores son entry points aparte: **no afectan al núcleo** ni exigen instalar ningún framework.
+- No runtime dependencies. Node.js **14 or later** (native `fetch` when available; otherwise `http`/`https`). ESM and CommonJS, with types.
+- **Never throws**: if the network or the server fails, the error goes to `onError` and your app keeps running.
+- Buffers errors and sends them **in batches** (`POST /api/v1/events/batch`), with retries
+  (429, 5xx, network) that honor `Retry-After`.
+- Captures the **context of each request** (method, URL, query, headers, truncated body, user,
+  request id), plus custom values and environment data.
+- The adapters are separate entry points: they **don't affect the core** and don't require installing any framework.
 
-## Instalación
+## Installation
 
 ```bash
 npm install @1eonardo-dev/monitoring-client
 ```
 
-> Mientras no esté publicado en npm, instálalo directamente desde GitHub (se compila solo al instalar):
->
-> ```bash
-> npm install github:1eonardo-dev/monitoring-client-js
-> ```
+You need the monitoring server **URL** and your application's **API Key** (generated in the
+platform's dashboard). Register the application with the **JavaScript** platform.
 
-Necesitas la **URL** del servidor de monitoreo y la **API Key** de tu aplicación (se genera en el
-panel de la plataforma). Registra la aplicación con plataforma **JavaScript**.
-
-## Uso básico
+## Basic usage
 
 ```ts
 import { init, captureException, captureMessage, setUser, setTag } from '@1eonardo-dev/monitoring-client';
 
 init({
-  url: process.env.MONITORING_URL!,          // https://monitoring.tu-empresa.com
+  url: process.env.MONITORING_URL!,          // https://monitoring.your-company.com
   apiKey: process.env.MONITORING_API_KEY!,   // mp_...
-  version: '1.4.2',                          // versión de tu app
+  version: '1.4.2',                          // your app's version
   environment: process.env.NODE_ENV,
-  captureUncaught: true,                     // uncaughtException y unhandledRejection
+  captureUncaught: true,                     // uncaughtException and unhandledRejection
 });
 
 try {
-  await cobrar(pedido);
+  await charge(order);
 } catch (error) {
-  captureException(error, { extra: { pedido: pedido.id } });
+  captureException(error, { extra: { order: order.id } });
 }
 
-captureMessage('Cache lenta', 'warning', { extra: { ms: 1800 } });
-setUser({ id: 42, email: 'ana@empresa.com' });
+captureMessage('Slow cache', 'warning', { extra: { ms: 1800 } });
+setUser({ id: 42, email: 'ana@company.com' });
 setTag('region', 'eu');
 ```
 
-`captureException` acepta cualquier valor lanzado (no solo `Error`) y guarda el stack en
-`context.stack` —lo que muestra el panel—, la cadena de `cause` y las propiedades propias del
-error (`code`, `status`...). La huella de agrupación (`fingerprint`) se calcula con el nombre del
-error y sus primeros frames, así que un mismo origen cae en el mismo grupo aunque el mensaje
-cambie (ids, números).
+`captureException` accepts any thrown value (not just `Error`) and stores the stack in
+`context.stack` (what the dashboard shows), the `cause` chain and the error's own properties
+(`code`, `status`...). The grouping fingerprint (`fingerprint`) is computed from the error name
+and its first frames, so the same origin lands in the same group even if the message
+changes (ids, numbers).
 
-## Adaptadores
+## Adapters
 
-Todos usan el cliente global de `init()` (o el que les pases en `client`).
+All of them use the global client from `init()` (or the one you pass as `client`).
 
 ### Express
 
@@ -70,14 +64,14 @@ import express from 'express';
 import { requestHandler, errorHandler } from '@1eonardo-dev/monitoring-client/express';
 
 const app = express();
-app.use(requestHandler({ user: (req) => req.user }));   // primero
+app.use(requestHandler({ user: (req) => req.user }));   // first
 app.use(express.json());
-// ...tus rutas...
-app.use(errorHandler());                                  // después de las rutas
+// ...your routes...
+app.use(errorHandler());                                  // after the routes
 ```
 
-La petición se describe **al capturar el error**, así que incluye el body aunque
-`express.json()` se monte después de `requestHandler`.
+The request is described **when the error is captured**, so it includes the body even if
+`express.json()` is mounted after `requestHandler`.
 
 ### Fastify
 
@@ -95,120 +89,120 @@ await app.register(monitoringPlugin, { user: (req) => req.user });
 import { MonitoringExceptionFilter } from '@1eonardo-dev/monitoring-client/nest';
 
 app.useGlobalFilters(new MonitoringExceptionFilter());
-// o en un módulo: { provide: APP_FILTER, useClass: MonitoringExceptionFilter }
+// or in a module: { provide: APP_FILTER, useClass: MonitoringExceptionFilter }
 ```
 
-Reporta los errores 5xx y responde igual que Nest por defecto (las `HttpException` conservan su
-código y cuerpo). Para el contexto completo de la petición, monta además `requestHandler()` de
-`/express` (o el plugin de `/fastify`) según el adaptador HTTP. Para responder con tu propio
-filtro, pásalo en `delegate`.
+It reports 5xx errors and responds just like Nest does by default (`HttpException`s keep their
+status code and body). For the full request context, also mount `requestHandler()` from
+`/express` (or the `/fastify` plugin), depending on the HTTP adapter. To respond with your own
+filter, pass it as `delegate`.
 
 ### Next.js
 
 ```ts
-// app/api/pedidos/route.ts (App Router)
+// app/api/orders/route.ts (App Router)
 import { withMonitoring } from '@1eonardo-dev/monitoring-client/next';
 
 export const POST = withMonitoring(async (request) => {
   /* ... */
 });
 
-// pages/api/pedidos.ts (Pages Router)
+// pages/api/orders.ts (Pages Router)
 import { withMonitoringApi } from '@1eonardo-dev/monitoring-client/next';
 export default withMonitoringApi(async (req, res) => { /* ... */ });
 
-// instrumentation.ts (Next 15+): errores de renderizado, server actions y middleware
+// instrumentation.ts (Next 15+): rendering errors, server actions and middleware
 import { captureRequestError } from '@1eonardo-dev/monitoring-client/next';
 export const onRequestError = captureRequestError();
 ```
 
-En serverless, `withMonitoring` espera (hasta 2 s) a que se envíe lo capturado antes de
-devolver el error (`flush: false` lo desactiva).
+In serverless, `withMonitoring` waits (up to 2 s) for what was captured to be sent before
+returning the error (`flush: false` turns this off).
 
-Por defecto los adaptadores **no reportan errores HTTP < 500** (400, 404...); cámbialo con
+By default the adapters **don't report HTTP errors < 500** (400, 404...); change this with
 `shouldCapture`.
 
-## Opciones de `init()`
+## `init()` options
 
-| Opción | Por defecto | Qué hace |
+| Option | Default | What it does |
 |---|---|---|
-| `url`, `apiKey` | — | Obligatorias. Sin ellas el cliente queda inerte (avisa por `onError`). |
-| `platform` | `javascript` | Valor de `platform` de los eventos. |
-| `version`, `environment` | — | Versión de tu app y entorno (van en el evento / el contexto). |
-| `captureBody` | `true` | Captura el body de las peticiones. |
-| `maxBodyBytes` | `8192` | Tamaño máximo del body capturado (caracteres). |
-| `scrubKeys` | `authorization, cookie, set-cookie, x-api-key, password, token` | Claves cuyo valor se oculta (`[Filtered]`), sin distinguir mayúsculas y por coincidencia parcial. `[]` lo desactiva. |
-| `beforeSend` | — | Última oportunidad para modificar un evento; devuelve `null` para descartarlo. |
-| `captureUncaught` | `false` | Captura `uncaughtException` y `unhandledRejection`, envía y termina el proceso como lo haría Node. |
-| `batchSize` | `20` | Eventos por envío (máx. 20, el tope del servidor). |
-| `flushIntervalMs` | `2000` | Cada cuánto se envía lo acumulado. |
-| `maxQueueSize` | `100` | Eventos en memoria esperando envío; al pasarse se descartan los más viejos. |
-| `maxRetries` | `3` | Reintentos de un envío fallido (429, 5xx, red). Los 4xx se descartan. |
-| `timeoutMs` | `5000` | Timeout de cada envío. |
-| `dedupeWindowMs` | `0` | Ignora un error idéntico visto hace menos de N ms (apagado: el servidor cuenta las repeticiones). |
-| `flushOnExit` | `true` | Envía lo pendiente al quedarse el proceso sin trabajo. |
-| `onError` | — | Recibe los fallos internos del cliente. |
-| `fetch` | `globalThis.fetch` | Implementación de `fetch` (pruebas, proxies). Sin ella y sin `fetch` global (Node < 18), se usa `http`/`https`. |
+| `url`, `apiKey` | — | Required. Without them the client stays inert (it warns through `onError`). |
+| `platform` | `javascript` | Value of the events' `platform` field. |
+| `version`, `environment` | — | Your app's version and environment (they go in the event / the context). |
+| `captureBody` | `true` | Captures the request body. |
+| `maxBodyBytes` | `8192` | Maximum size of the captured body (characters). |
+| `scrubKeys` | `authorization, cookie, set-cookie, x-api-key, password, token` | Keys whose value is masked (`[Filtered]`), case-insensitive and matched by substring. `[]` turns it off. |
+| `beforeSend` | — | Last chance to modify an event; return `null` to discard it. |
+| `captureUncaught` | `false` | Captures `uncaughtException` and `unhandledRejection`, sends, and ends the process as Node would. |
+| `batchSize` | `20` | Events per request (max. 20, the server's cap). |
+| `flushIntervalMs` | `2000` | How often the buffered events are sent. |
+| `maxQueueSize` | `100` | Events held in memory waiting to be sent; when exceeded, the oldest are dropped. |
+| `maxRetries` | `3` | Retries of a failed request (429, 5xx, network). 4xx responses are dropped. |
+| `timeoutMs` | `5000` | Timeout of each request. |
+| `dedupeWindowMs` | `0` | Ignores an identical error seen less than N ms ago (off: the server counts repetitions). |
+| `flushOnExit` | `true` | Sends what is pending when the process runs out of work. |
+| `onError` | — | Receives the client's internal failures. |
+| `fetch` | `globalThis.fetch` | `fetch` implementation (tests, proxies). Without it and without a global `fetch` (Node < 18), `http`/`https` is used. |
 
-### Datos sensibles
+### Sensitive data
 
-El servidor **no sanea** lo que recibe (está pensado para uso interno); el enmascarado
-mínimo de arriba es el único. Si mandas más de lo que quieras guardar, amplía `scrubKeys` o usa
-`beforeSend`. El servidor solo acota el tamaño del `context` (profundidad 10, 50 000 caracteres por
-cadena y 256 KB en total; nunca descarta `stack`).
+The server **does not sanitize** what it receives (it is meant for internal use); the minimal
+masking above is the only one. If you send more than you want stored, extend `scrubKeys` or use
+`beforeSend`. The server only bounds the size of the `context` (depth 10, 50,000 characters per
+string and 256 KB in total; it never drops `stack`).
 
-### Apagar el proceso
+### Shutting down the process
 
-Antes de terminar, vacía la cola: `await flush(3000)` (o `await close()`). Con `captureUncaught`
-ya se hace al capturar un error fatal.
+Before exiting, drain the queue: `await flush(3000)` (or `await close()`). With `captureUncaught`
+this is already done when a fatal error is captured.
 
-## Versiones de Node
+## Node versions
 
-El cliente funciona desde **Node.js 14**. Cómo envía depende de la versión:
+The client works from **Node.js 14**. How it sends depends on the version:
 
-| Node | Envío | Notas |
+| Node | Transport | Notes |
 |---|---|---|
-| 18 o superior | `fetch` nativo | — |
-| 14 a 17 | módulos `http`/`https` de Node (sin dependencias) | Se elige solo cuando no hay `fetch`; mismo comportamiento: lotes, reintentos, `Retry-After`, timeout. |
+| 18 or later | native `fetch` | — |
+| 14 to 17 | Node's `http`/`https` modules (no dependencies) | Chosen automatically when there is no `fetch`; same behavior: batches, retries, `Retry-After`, timeout. |
 
-La opción `fetch` de `init()` sigue permitiendo pasar tu propia implementación en cualquier versión.
+The `fetch` option of `init()` still lets you pass your own implementation on any version.
 
-> **Política de versiones.** Node 14, 15 y 16 ya no reciben soporte de la comunidad de Node
-> (14 y 16 terminaron en 2023, y 18 en abril de 2025). Se mantienen en la **1.0** para que los
-> proyectos viejos puedan adoptar el cliente, pero es un soporte de transición:
+> **Version policy.** Node 14, 15 and 16 no longer receive support from the Node community
+> (14 and 16 ended in 2023, and 18 in April 2025). They are kept in **1.0** so that
+> older projects can adopt the client, but this is transitional support:
 >
-> - **1.1.0:** avisará en consola al arrancar con Node anterior a 18.
-> - **2.0.0:** subirá el mínimo a Node 20 (y quitará el transporte `http`/`https`). Los proyectos que
->   sigan en Node viejo quedarán en la rama 1.x.
+> - **1.1.0:** will log a warning to the console on startup with Node older than 18.
+> - **2.0.0:** will raise the minimum to Node 20 (and drop the `http`/`https` transport). Projects that
+>   stay on an old Node will remain on the 1.x branch.
 >
-> La base de ese cambio está guardada en la rama `feature/node-20-minimum`.
+> The base of that change is kept in the `feature/node-20-minimum` branch.
 
-Las herramientas de desarrollo (vitest, tsup) necesitan Node 20+, así que el CI compila y prueba el
-paquete ahí, y el resultado compilado se ejecuta con una prueba de humo en **Node 14, 16 y 18**
+The development tools (vitest, tsup) need Node 20+, so the CI builds and tests the
+package there, and the compiled output is run with a smoke test on **Node 14, 16 and 18**
 (`npm run smoke`).
 
-## Compatibilidad con el servidor
+## Server compatibility
 
-El cliente envía a `POST /api/v1/events/batch` y, si el servidor no lo tiene (404), cae a
-`POST /api/v1/events` de a un evento. Autentica con el header `X-API-KEY`. Los eventos siguen el
-esquema de la plataforma (`type`, `level`, `message`, `platform`, `version`, `fingerprint`,
+The client sends to `POST /api/v1/events/batch` and, if the server doesn't have it (404), falls back to
+`POST /api/v1/events` one event at a time. It authenticates with the `X-API-KEY` header. Events follow the
+platform's schema (`type`, `level`, `message`, `platform`, `version`, `fingerprint`,
 `context`).
 
-`test/fixtures/` guarda los payloads que genera este cliente (`UPDATE_FIXTURES=1 npm test` los
-regenera). El servidor de monitoreo mantiene una copia y comprueba en sus pruebas que los acepta tal
-cual: al cambiar el formato de los eventos, actualiza también esa copia.
+`test/fixtures/` holds the payloads this client generates (`UPDATE_FIXTURES=1 npm test` regenerates
+them). The monitoring server keeps a copy and checks in its tests that it accepts them
+as-is: when you change the event format, update that copy too.
 
-## Desarrollo
+## Development
 
 ```bash
 npm ci
-npm run check      # typecheck + pruebas + build
+npm run check      # typecheck + tests + build
 ```
 
-El CI corre el paquete en Node 20, 22 y 24, comprueba que los cinco entry points
-(`index`, `express`, `fastify`, `nest`, `next`) cargan **sin ningún framework instalado**, y ejecuta el
-resultado compilado en Node 14, 16 y 18 (`npm run smoke`).
+The CI runs the package on Node 20, 22 and 24, checks that the five entry points
+(`index`, `express`, `fastify`, `nest`, `next`) load **with no framework installed**, and runs the
+compiled output on Node 14, 16 and 18 (`npm run smoke`).
 
-## Licencia
+## License
 
 [MIT](LICENSE) © 2026 Aldea Global

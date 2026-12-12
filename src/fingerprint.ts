@@ -1,10 +1,10 @@
 import { createHash } from 'crypto';
 
 /**
- * Huella de agrupación calculada en el cliente: nombre del error + sus primeros
- * frames (función, archivo y línea). Dos fallos con el mismo origen caen en el
- * mismo grupo aunque su mensaje lleve ids o números distintos. Sin frames (por
- * ejemplo, un valor no-Error), se usa el mensaje con los dígitos normalizados.
+ * Grouping fingerprint computed on the client: error name + its first frames
+ * (function, file and line). Two failures from the same origin land in the same
+ * group even if their message carries different ids or numbers. Without frames
+ * (for example, a non-Error value), the message with its digits normalized is used.
  */
 const FRAMES = 3;
 
@@ -15,7 +15,7 @@ export function computeFingerprint(name: string, message: string, stack?: string
   return `js:${createHash('sha256').update(source).digest('hex').slice(0, 32)}`;
 }
 
-/** Líneas `at fn (archivo:línea:col)` → `fn@archivo:línea` (solo el nombre del archivo, sin columna). */
+/** Lines `at fn (file:line:col)` → `fn@file:line` (file name only, no column). */
 function parseFrames(stack: string): string[] {
   const frames: string[] = [];
 
@@ -24,10 +24,10 @@ function parseFrames(stack: string): string[] {
     if (!match) continue;
 
     const [, fn = '<anon>', file = '', row = ''] = match;
-    // un mismo código en rutas distintas (build, contenedor) agrupa igual
+    // the same code under different paths (build, container) groups the same
     const base = file.split(/[\\/]/).pop() ?? file;
 
-    // los frames internos de Node no identifican al error
+    // Node's internal frames don't identify the error
     if (file.startsWith('node:')) continue;
 
     frames.push(`${fn}@${base}:${row}`);

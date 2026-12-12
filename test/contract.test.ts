@@ -5,10 +5,10 @@ import { MonitoringClient } from '../src/client.js';
 import { BASE, fakeFetch } from './helpers.js';
 
 /**
- * Contrato con el servidor: los payloads que genera el cliente se guardan como
- * fixtures y la suite PHP (`tests/Feature/JavascriptClientContractTest.php`) los
- * envía a `/api/v1/events` y `/api/v1/events/batch` para comprobar que la
- * plataforma los acepta tal cual. Se regeneran con `UPDATE_FIXTURES=1 npm test`.
+ * Contract with the server: the payloads the client generates are saved as
+ * fixtures and the PHP suite (`tests/Feature/JavascriptClientContractTest.php`)
+ * sends them to `/api/v1/events` and `/api/v1/events/batch` to check that the
+ * platform accepts them as they are. Regenerate them with `UPDATE_FIXTURES=1 npm test`.
  */
 const FIXTURES = join(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'fixtures');
 
@@ -26,31 +26,31 @@ function build() {
     fetch: fn,
     version: '2.5.1',
     environment: 'production',
-    // el entorno cambia de máquina en máquina: se fija para que el fixture sea estable
+    // the environment changes from machine to machine: it is pinned so the fixture is stable
     beforeSend: (e) => ({ ...e, context: { ...e.context, runtime: { node: 'v24.0.0', platform: 'linux', arch: 'x64', pid: 1, uptime_s: 10, memory_mb: 80 } } }),
   });
 
-  // los stacks se fijan: los reales llevan rutas de la máquina y romperían el fixture en otra
-  const cause = new Error('pedido sin cliente');
-  cause.stack = 'Error: pedido sin cliente\n    at findCustomer (/app/src/customers.js:10:11)';
+  // stacks are pinned: real ones carry machine paths and would break the fixture on another machine
+  const cause = new Error('order without customer');
+  cause.stack = 'Error: order without customer\n    at findCustomer (/app/src/customers.js:10:11)';
   const error = new TypeError("Cannot read properties of undefined (reading 'id')", { cause });
   error.stack = STACK;
 
-  client.setUser({ id: 7, email: 'ana@empresa.com', password: 'secreto' });
+  client.setUser({ id: 7, email: 'ana@empresa.com', password: 'secret' });
   client.setTag('region', 'eu');
 
   client.runWithRequest(
-    { method: 'POST', originalUrl: '/api/pedidos?dry=1', headers: { authorization: 'Bearer abc', 'user-agent': 'curl/8', 'x-request-id': 'req-123' }, query: { dry: '1' }, body: { producto: 5, password: 'p' }, ip: '10.0.0.5' },
+    { method: 'POST', originalUrl: '/api/pedidos?dry=1', headers: { authorization: 'Bearer abc', 'user-agent': 'curl/8', 'x-request-id': 'req-123' }, query: { dry: '1' }, body: { product: 5, password: 'p' }, ip: '10.0.0.5' },
     () => client.captureException(error),
   );
-  client.captureMessage('Cache lenta', 'warning', { extra: { ms: 1800 } });
-  client.captureMessage('Arranque completado');
+  client.captureMessage('Slow cache', 'warning', { extra: { ms: 1800 } });
+  client.captureMessage('Startup complete');
 
   return { client, calls };
 }
 
-describe('contrato con la plataforma', () => {
-  it('los payloads coinciden con los fixtures que usa la suite PHP', async () => {
+describe('contract with the platform', () => {
+  it('payloads match the fixtures used by the PHP suite', async () => {
     const { client, calls } = build();
     await client.flush();
 
@@ -63,12 +63,12 @@ describe('contrato con la plataforma', () => {
       writeFileSync(join(FIXTURES, 'single.json'), `${JSON.stringify(single, null, 2)}\n`);
     }
 
-    expect(existsSync(join(FIXTURES, 'batch.json')), 'falta el fixture: ejecuta UPDATE_FIXTURES=1 npm test').toBe(true);
+    expect(existsSync(join(FIXTURES, 'batch.json')), 'fixture missing: run UPDATE_FIXTURES=1 npm test').toBe(true);
     expect(batch).toEqual(JSON.parse(readFileSync(join(FIXTURES, 'batch.json'), 'utf8')));
     expect(single).toEqual(JSON.parse(readFileSync(join(FIXTURES, 'single.json'), 'utf8')));
   });
 
-  it('respeta los límites del servidor', async () => {
+  it('respects the server limits', async () => {
     const { client, calls } = build();
     await client.flush();
 

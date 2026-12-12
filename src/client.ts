@@ -6,16 +6,16 @@ import { currentScope, newScope, runWithScope, type Scope } from './scope.js';
 import { Transport } from './transport.js';
 import type { CaptureOptions, EventType, Level, MonitoringEvent, MonitoringOptions, User } from './types.js';
 
-// Límites del servidor (docs/api.md): se recorta aquí para que un mensaje largo no haga rechazar el evento.
+// Server limits (docs/api.md): values are truncated here so a long message doesn't get the event rejected.
 const MAX_MESSAGE = 20_000;
 const MAX_SHORT = 50;
 const MAX_FINGERPRINT = 191;
 const MAX_BATCH = 20;
 
 /**
- * Cliente del servicio de monitoreo de errores. **Nunca lanza**: si algo falla (configuración
- * incompleta, red, servidor caído), el error va a `onError` y tu aplicación
- * sigue funcionando.
+ * Error-monitoring client. **Never throws**: if anything fails (incomplete
+ * configuration, network, server down), the error goes to `onError` and your
+ * application keeps running.
  */
 export class MonitoringClient {
   readonly options: Required<Pick<MonitoringOptions, 'platform' | 'captureBody' | 'maxBodyBytes' | 'dedupeWindowMs'>> & MonitoringOptions;
@@ -35,13 +35,13 @@ export class MonitoringClient {
     };
     this.scrubKeys = options.scrubKeys ?? DEFAULT_SCRUB_KEYS;
 
-    // sin URL o clave no se puede enviar: el cliente queda inerte en vez de lanzar
+    // without a URL or key nothing can be sent: the client stays inert instead of throwing
     if (!options.url || !options.apiKey) {
-      this.report(new Error('Monitoring: faltan `url` o `apiKey`; el cliente quedó desactivado.'));
+      this.report(new Error('Monitoring: `url` or `apiKey` is missing; the client is disabled.'));
       return;
     }
 
-    // `fetch` (el inyectado o el global de Node 18+); sin él, http/https de Node (hasta Node 14)
+    // `fetch` (the injected one or Node 18+'s global); without it, Node's http/https (down to Node 14)
     const send = options.fetch ? fetchSender(options.fetch) : typeof fetch === 'function' ? fetchSender(fetch) : nodeSender();
 
     this.transport = new Transport({
@@ -63,12 +63,12 @@ export class MonitoringClient {
     return this.transport !== undefined;
   }
 
-  /** Eventos esperando envío y eventos descartados (cola llena o rechazados por el servidor). */
+  /** Events waiting to be sent and events dropped (queue full or rejected by the server). */
   get stats(): { pending: number; dropped: number } {
     return { pending: this.transport?.pending ?? 0, dropped: this.transport?.dropped ?? 0 };
   }
 
-  /** Reporta una excepción (o cualquier valor lanzado). */
+  /** Reports an exception (or any thrown value). */
   captureException(error: unknown, options: CaptureOptions = {}): void {
     try {
       const { name, message, stack, extra } = describeError(error, this.scrubKeys);
@@ -87,7 +87,7 @@ export class MonitoringClient {
     }
   }
 
-  /** Reporta un mensaje (aviso, hecho relevante). */
+  /** Reports a message (warning, noteworthy event). */
   captureMessage(message: string, level: Level = 'info', options: CaptureOptions = {}): void {
     try {
       const type: EventType = options.type ?? (level === 'warning' ? 'warning' : level === 'error' || level === 'critical' ? 'error' : 'log');
@@ -104,7 +104,7 @@ export class MonitoringClient {
     }
   }
 
-  /** Datos que acompañan a todo lo que se capture desde ahora (o, dentro de una petición, solo en ella). */
+  /** Data attached to everything captured from now on (or, inside a request, only to that request). */
   setUser(user: User | null): void {
     this.activeScope().user = user ?? undefined;
   }
@@ -113,22 +113,22 @@ export class MonitoringClient {
     this.activeScope().tags[key] = value;
   }
 
-  /** Agrega un valor propio al contexto (`extra`) de lo que se capture. */
+  /** Adds a custom value to the context (`extra`) of whatever is captured. */
   setContext(name: string, value: unknown): void {
     this.activeScope().extra[name] = value;
   }
 
-  /** Abre el contexto de una petición: lo capturado dentro de `fn` lleva sus datos (descritos al capturar). */
+  /** Opens a request context: whatever is captured inside `fn` carries its data (described at capture time). */
   runWithRequest<T>(request: RequestLike, fn: () => T): T {
     return runWithScope(newScope({ source: request }), fn);
   }
 
-  /** ¿Hay una petición en curso en este contexto asíncrono? */
+  /** Is there a request in progress in this async context? */
   get inRequest(): boolean {
     return currentScope()?.source !== undefined;
   }
 
-  /** Envía lo pendiente (con `timeoutMs`, sin esperar más que eso). */
+  /** Sends what is pending (with `timeoutMs`, waiting no longer than that). */
   async flush(timeoutMs?: number): Promise<void> {
     try {
       await this.transport?.flush(timeoutMs);
@@ -137,7 +137,7 @@ export class MonitoringClient {
     }
   }
 
-  /** Envía lo pendiente y deja de aceptar eventos. */
+  /** Sends what is pending and stops accepting events. */
   async close(timeoutMs = 5000): Promise<void> {
     exitClients.delete(this);
     this.removeUncaughtHandlers();
@@ -148,7 +148,7 @@ export class MonitoringClient {
     }
   }
 
-  // ── interno ──────────────────────────────────────────────────────────────
+  // ── internal ─────────────────────────────────────────────────────────────
 
   private activeScope(): Scope {
     return currentScope() ?? this.globalScope;
@@ -208,7 +208,7 @@ export class MonitoringClient {
     const last = this.recent.get(fingerprint);
     this.recent.set(fingerprint, now);
 
-    // se limpia de vez en cuando para que el mapa no crezca sin fin
+    // cleaned up now and then so the map doesn't grow forever
     if (this.recent.size > 500) {
       for (const [key, time] of this.recent) if (now - time > window) this.recent.delete(key);
     }
@@ -221,8 +221,8 @@ export class MonitoringClient {
       this.captureException(error, { type: 'crash', level: 'critical' });
 
       void this.flush(3000).finally(() => {
-        // con el listener instalado Node ya no termina solo: se replica su comportamiento
-        // salvo que la aplicación tenga el suyo propio
+        // with the listener installed Node no longer exits on its own: its behavior is replicated
+        // unless the application has its own
         const others = (process as NodeJS.EventEmitter).listeners(event).filter((l) => l !== handler && l !== rejection);
         if (others.length === 0) {
           console.error(error);
@@ -251,14 +251,14 @@ export class MonitoringClient {
     try {
       this.options.onError?.(error);
     } catch {
-      // un onError defectuoso no puede romper nada
+      // a faulty onError must not break anything
     }
   }
 }
 
 /**
- * Un único listener de `beforeExit` para todos los clientes: al quedarse sin
- * trabajo el proceso, se envía lo que quede pendiente antes de terminar.
+ * A single `beforeExit` listener for all clients: when the process runs out of
+ * work, whatever is still pending is sent before it exits.
  */
 const exitClients = new Set<MonitoringClient>();
 let exitHookInstalled = false;
@@ -274,7 +274,7 @@ function ensureExitHook(): void {
   });
 }
 
-/** Nombre, mensaje, stack y causas de lo que se haya lanzado (acepta valores que no son `Error`). */
+/** Name, message, stack and causes of whatever was thrown (accepts values that are not `Error`). */
 function describeError(error: unknown, keys: string[]): { name: string; message: string; stack?: string; extra: Record<string, unknown> } {
   if (error instanceof Error) {
     const extra: Record<string, unknown> = {};
@@ -282,7 +282,7 @@ function describeError(error: unknown, keys: string[]): { name: string; message:
 
     if (cause !== undefined) extra.cause = causeChain(cause, keys, 0);
 
-    // propiedades propias del error (code, status...) ayudan a diagnosticar
+    // the error's own properties (code, status...) help with diagnosis
     const own = sanitize({ ...error }, { keys });
     if (own && typeof own === 'object' && Object.keys(own).length > 0) extra.error_properties = own;
 
@@ -296,7 +296,7 @@ function describeError(error: unknown, keys: string[]): { name: string; message:
 }
 
 function causeChain(cause: unknown, keys: string[], depth: number): unknown {
-  if (depth >= 3) return '[causa omitida]';
+  if (depth >= 3) return '[cause omitted]';
   if (cause instanceof Error) {
     const next = (cause as { cause?: unknown }).cause;
     return { name: cause.name, message: cause.message, stack: cause.stack, ...(next !== undefined ? { cause: causeChain(next, keys, depth + 1) } : {}) };

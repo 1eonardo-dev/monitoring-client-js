@@ -2,7 +2,7 @@ import type { MonitoringClient } from '../client.js';
 import type { RequestLike } from '../request.js';
 import { captureWithRequest, httpStatusOf, resolveClient, type AdapterOptions } from './common.js';
 
-/** Formas mínimas de NestJS (sin importar `@nestjs/common`). */
+/** Minimal shapes of NestJS (without importing `@nestjs/common`). */
 interface ArgumentsHostLike {
   getType?(): string;
   switchToHttp(): { getRequest<T = unknown>(): T; getResponse<T = unknown>(): T };
@@ -17,9 +17,9 @@ type NestRequest = RequestLike & { user?: unknown };
 export interface NestFilterOptions extends AdapterOptions<NestRequest> {
   client?: MonitoringClient;
   /**
-   * Filtro que responde al cliente (por ejemplo `new BaseExceptionFilter(httpAdapter)`).
-   * Sin él, el filtro responde igual que Nest por defecto (`HttpException` con su
-   * código y cuerpo; cualquier otro error, 500 «Internal server error»).
+   * Filter that responds to the client (for example `new BaseExceptionFilter(httpAdapter)`).
+   * Without it, the filter responds like Nest does by default (`HttpException` with its
+   * status and body; any other error, 500 "Internal server error").
    */
   delegate?: ExceptionFilterLike;
 }
@@ -27,18 +27,18 @@ export interface NestFilterOptions extends AdapterOptions<NestRequest> {
 const FILTER_CATCH_EXCEPTIONS = '__filterCatchExceptions__';
 
 /**
- * Filtro global de excepciones: reporta los errores 5xx y responde como Nest.
+ * Global exception filter: reports 5xx errors and responds like Nest.
  *
  *   app.useGlobalFilters(new MonitoringExceptionFilter({ client }));
- *   // o en un módulo: { provide: APP_FILTER, useClass: MonitoringExceptionFilter }
+ *   // or in a module: { provide: APP_FILTER, useClass: MonitoringExceptionFilter }
  *
- * Solo HTTP. Para que el contexto de la petición (usuario, valores propios) esté
- * disponible en todo el ciclo, monta además `requestHandler()` de `/express` (o
- * el plugin de `/fastify`) según el adaptador HTTP de tu app.
+ * HTTP only. For the request context (user, custom values) to be available
+ * throughout the whole cycle, also mount `requestHandler()` from `/express` (or
+ * the plugin from `/fastify`) depending on your app's HTTP adapter.
  */
 export class MonitoringExceptionFilter implements ExceptionFilterLike {
   constructor(private readonly options: NestFilterOptions = {}) {
-    // lo que hace `@Catch()` (lista vacía = todas las excepciones), sin depender de @nestjs/common
+    // what `@Catch()` does (empty list = all exceptions), without depending on @nestjs/common
     const reflect = (globalThis as { Reflect?: { defineMetadata?: (key: string, value: unknown, target: object) => void } }).Reflect;
     reflect?.defineMetadata?.(FILTER_CATCH_EXCEPTIONS, [], MonitoringExceptionFilter);
   }
@@ -55,7 +55,7 @@ export class MonitoringExceptionFilter implements ExceptionFilterLike {
         client.captureException(exception);
       }
     } catch {
-      // reportar nunca debe impedir responder
+      // reporting must never prevent responding
     }
 
     if (this.options.delegate) return this.options.delegate.catch(exception, host);

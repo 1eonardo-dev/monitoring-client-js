@@ -10,8 +10,8 @@
         "stack": "TypeError: Cannot read properties of undefined (reading 'id')\n    at createOrder (/app/src/orders.js:42:9)\n    at handler (/app/src/routes.js:20:3)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)",
         "cause": {
           "name": "Error",
-          "message": "pedido sin cliente",
-          "stack": "Error: pedido sin cliente\n    at findCustomer (/app/src/customers.js:10:11)"
+          "message": "order without customer",
+          "stack": "Error: order without customer\n    at findCustomer (/app/src/customers.js:10:11)"
         },
         "environment": "production",
         "request": {
@@ -28,7 +28,7 @@
             "dry": "1"
           },
           "body": {
-            "producto": 5,
+            "product": 5,
             "password": "[Filtered]"
           }
         },
@@ -56,8 +56,8 @@
     {
       "type": "warning",
       "level": "warning",
-      "message": "Cache lenta",
-      "fingerprint": "js:c10498c695bd70ece9e5a33f35da58a8",
+      "message": "Slow cache",
+      "fingerprint": "js:b0e1df30b2a20c250ca172151c1cffcd",
       "context": {
         "environment": "production",
         "user": {
@@ -86,8 +86,8 @@
     {
       "type": "log",
       "level": "info",
-      "message": "Arranque completado",
-      "fingerprint": "js:fdc0cb648604b3eef6b998a522ff4fbd",
+      "message": "Startup complete",
+      "fingerprint": "js:c63ac4a7f70dd5733d1c9458de0e4836",
       "context": {
         "environment": "production",
         "user": {

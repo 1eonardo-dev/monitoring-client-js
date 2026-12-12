@@ -2,7 +2,7 @@ import type { MonitoringClient } from '../client.js';
 import type { RequestLike } from '../request.js';
 import { captureWithRequest, resolveClient, type AdapterOptions } from './common.js';
 
-/** Forma mínima de la petición y la respuesta de Express (sin importar `express`). */
+/** Minimal shape of Express's request and response (without importing `express`). */
 export type ExpressRequest = RequestLike & { user?: unknown };
 type NextFunction = (error?: unknown) => void;
 
@@ -11,10 +11,10 @@ export interface ExpressOptions extends AdapterOptions<ExpressRequest> {
 }
 
 /**
- * Abre el contexto de cada petición: todo lo que se capture mientras dure
- * (también tras `await`) lleva su método, URL, query, headers, body y usuario.
- * Va **primero**, antes de las rutas. La petición se describe al capturar, así
- * que incluye el body aunque `express.json()` se monte después.
+ * Opens the context of each request: everything captured while it lasts
+ * (also after `await`) carries its method, URL, query, headers, body and user.
+ * Goes **first**, before the routes. The request is described at capture time,
+ * so it includes the body even if `express.json()` is mounted later.
  */
 export function requestHandler(options: ExpressOptions = {}) {
   return (req: ExpressRequest, _res: unknown, next: NextFunction): void => {
@@ -29,14 +29,14 @@ export function requestHandler(options: ExpressOptions = {}) {
   };
 }
 
-/** Manejador de errores: reporta y deja seguir al siguiente. Va **después** de las rutas. */
+/** Error handler: reports and lets the next one continue. Goes **after** the routes. */
 export function errorHandler(options: ExpressOptions = {}) {
   return (error: unknown, req: ExpressRequest, _res: unknown, next: NextFunction): void => {
     try {
       const client = resolveClient(options);
       if (client) captureWithRequest(client, req, error, options);
     } catch {
-      // reportar nunca debe impedir que Express responda el error
+      // reporting must never prevent Express from responding with the error
     }
 
     next(error);

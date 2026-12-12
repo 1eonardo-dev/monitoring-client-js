@@ -6,8 +6,8 @@ on:
   pull_request:
 
 jobs:
-  # Las herramientas de desarrollo (vitest, tsup, TypeScript) necesitan Node 20+, así que
-  # el paquete se prueba y se compila aquí...
+  # The development tools (vitest, tsup, TypeScript) need Node 20+, so
+  # the package is tested and built here...
   test:
     name: Node ${{ matrix.node }}
     runs-on: ubuntu-latest
@@ -33,7 +33,7 @@ jobs:
       - name: Test
         run: npm test
 
-      # Los adaptadores son entry points aparte: el build tiene que producir los 5.
+      # The adapters are separate entry points: the build has to produce all 5.
       - name: Build
         run: npm run build
 
@@ -53,8 +53,8 @@ jobs:
           path: dist
           retention-days: 1
 
-  # ...y el resultado compilado se ejecuta en los Node más viejos que soporta (14 en adelante),
-  # solo con `node`, sin ninguna herramienta de desarrollo.
+  # ...and the built output is run on the oldest Node versions it supports (14 onwards),
+  # with just `node`, without any development tools.
   compat:
     name: Compiled package on Node ${{ matrix.node }}
     needs: test

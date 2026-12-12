@@ -7,8 +7,8 @@ afterEach(async () => {
 });
 
 describe('API global', () => {
-  it('sin init() todo es un no-op que no lanza', async () => {
-    // este es el primer test del archivo: aún no se llamó a init()
+  it('without init() everything is a no-op that does not throw', async () => {
+    // this is the first test in the file: init() has not been called yet
     expect(monitoring.getClient()).toBeUndefined();
 
     expect(() => {
@@ -18,22 +18,22 @@ describe('API global', () => {
       monitoring.setTag('a', 'b');
       monitoring.setContext('c', 1);
     }).not.toThrow();
-    expect(monitoring.runWithRequest({ headers: {} }, () => 'resultado')).toBe('resultado');
+    expect(monitoring.runWithRequest({ headers: {} }, () => 'result')).toBe('result');
     await expect(monitoring.flush()).resolves.toBeUndefined();
   });
 
-  it('con init() las funciones usan el cliente global', async () => {
+  it('with init() the functions use the global client', async () => {
     const { fn, calls } = fakeFetch([201]);
     const client = monitoring.init({ ...BASE, fetch: fn, version: '9.9.9' });
 
     monitoring.setTag('release', 'r2');
     monitoring.captureException(new Error('global'));
-    monitoring.captureMessage('mensaje', 'warning');
+    monitoring.captureMessage('message', 'warning');
     await monitoring.flush();
 
     expect(monitoring.getClient()).toBe(client);
     const events = calls.flatMap((c) => c.body.events);
-    expect(events.map((e: { message: string }) => e.message)).toEqual(['Error: global', 'mensaje']);
+    expect(events.map((e: { message: string }) => e.message)).toEqual(['Error: global', 'message']);
     expect(events[0].version).toBe('9.9.9');
     expect(events[0].context.tags).toEqual({ release: 'r2' });
   });

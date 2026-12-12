@@ -3,7 +3,7 @@ import { getClient } from '../global.js';
 import { headersToObject, type RequestLike } from '../request.js';
 import { captureWithRequest, resolveClient, type AdapterOptions } from './common.js';
 
-/** Forma mínima de `Request` de Fetch/Next (sin importar `next`). */
+/** Minimal shape of Fetch/Next's `Request` (without importing `next`). */
 interface FetchRequestLike {
   method: string;
   url: string;
@@ -15,14 +15,14 @@ type ApiRequestLike = RequestLike & { user?: unknown };
 
 export interface NextOptions<Req = unknown> extends AdapterOptions<Req> {
   client?: MonitoringClient;
-  /** Espera a que se envíe lo capturado antes de devolver el error (útil en serverless). Por defecto `true`. */
+  /** Waits for what was captured to be sent before returning the error (useful in serverless). Defaults to `true`. */
   flush?: boolean;
-  /** Máximo de espera del envío, en ms. Por defecto 2000. */
+  /** Maximum wait for the send, in ms. Defaults to 2000. */
   flushTimeoutMs?: number;
 }
 
 /**
- * Route handlers del App Router (`app/api/**\/route.ts`):
+ * App Router route handlers (`app/api/**\/route.ts`):
  *
  *   export const POST = withMonitoring(async (request) => { ... });
  */
@@ -48,7 +48,7 @@ export function withMonitoring<Req extends FetchRequestLike, Rest extends unknow
   };
 }
 
-/** Rutas de API del Pages Router (`pages/api/*`): `export default withMonitoringApi((req, res) => { ... })`. */
+/** Pages Router API routes (`pages/api/*`): `export default withMonitoringApi((req, res) => { ... })`. */
 export function withMonitoringApi<Req extends ApiRequestLike, Res, R>(
   handler: (req: Req, res: Res) => R | Promise<R>,
   options: NextOptions<Req> = {},
@@ -70,8 +70,8 @@ export function withMonitoringApi<Req extends ApiRequestLike, Res, R>(
 }
 
 /**
- * `instrumentation.ts` de Next 15+: reporta los errores del servidor
- * (renderizado, route handlers, server actions, middleware).
+ * Next 15+ `instrumentation.ts`: reports server errors
+ * (rendering, route handlers, server actions, middleware).
  *
  *   export const onRequestError = captureRequestError();
  */
@@ -93,7 +93,7 @@ export function captureRequestError(options: NextOptions = {}) {
       });
       await settle(client, options);
     } catch {
-      // reportar nunca debe afectar a la respuesta
+      // reporting must never affect the response
     }
   };
 }
@@ -102,7 +102,7 @@ function report(client: MonitoringClient, request: RequestLike, error: unknown, 
   try {
     captureWithRequest(client, request, error, options as AdapterOptions<RequestLike>);
   } catch {
-    // reportar nunca debe tapar el error original
+    // reporting must never mask the original error
   }
 }
 
@@ -111,7 +111,7 @@ async function settle(client: MonitoringClient, options: NextOptions<never>): Pr
   await client.flush(options.flushTimeoutMs ?? 2000);
 }
 
-/** Describe una `Request` de Fetch; su body se lee de una copia para no consumir el original. */
+/** Describes a Fetch `Request`; its body is read from a copy so the original isn't consumed. */
 async function fetchRequestLike(request: FetchRequestLike, client: MonitoringClient): Promise<RequestLike> {
   const headers = headersToObject(request.headers);
   const like: RequestLike = { method: request.method, url: request.url, headers };
@@ -126,7 +126,7 @@ async function fetchRequestLike(request: FetchRequestLike, client: MonitoringCli
         like.body = isJson && text.length <= max ? JSON.parse(text) : text;
       }
     } catch {
-      // body ilegible o JSON inválido: se omite
+      // unreadable body or invalid JSON: omitted
     }
   }
 

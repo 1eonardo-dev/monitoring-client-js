@@ -2,7 +2,7 @@ import type { HttpResponse, Sender } from './http.js';
 import type { MonitoringEvent } from './types.js';
 
 export interface TransportOptions {
-  /** URL base ya sin barra final. */
+  /** Base URL without the trailing slash. */
   baseUrl: string;
   apiKey: string;
   timeoutMs: number;
@@ -23,10 +23,10 @@ type Outcome =
 const MAX_BACKOFF_MS = 30_000;
 
 /**
- * Cola en memoria con envío por lotes. Nunca lanza: los fallos van a `onError`.
- * Un envío fallido por red, 429 o 5xx se reintenta con espera creciente
- * (respetando `Retry-After`); un 4xx (clave inválida, payload inválido) se
- * descarta porque reintentarlo no cambiaría nada.
+ * In-memory queue with batched sending. Never throws: failures go to `onError`.
+ * A send that fails because of network, 429 or 5xx is retried with growing backoff
+ * (honoring `Retry-After`); a 4xx (invalid key, invalid payload) is
+ * dropped because retrying it would change nothing.
  */
 export class Transport {
   private queue: MonitoringEvent[] = [];
@@ -46,7 +46,7 @@ export class Transport {
     if (this.closed) return;
 
     if (this.queue.length >= this.options.maxQueueSize) {
-      this.queue.shift(); // se pierde el más viejo, no el que acaba de ocurrir
+      this.queue.shift(); // the oldest is lost, not the one that just happened
       this.dropped++;
     }
 
@@ -59,7 +59,7 @@ export class Transport {
     }
   }
 
-  /** Envía lo pendiente. Con `timeoutMs`, no espera más de eso (para apagar el proceso sin colgarlo). */
+  /** Sends what is pending. With `timeoutMs`, it waits no longer than that (to shut the process down without hanging it). */
   async flush(timeoutMs?: number): Promise<void> {
     this.clearTimer();
     this.draining = (this.draining ?? Promise.resolve()).then(() => this.drain()).catch((e) => this.options.onError(e));
@@ -91,7 +91,7 @@ export class Transport {
       this.timer = undefined;
       void this.flush();
     }, this.options.flushIntervalMs);
-    // un temporizador pendiente no debe mantener vivo el proceso
+    // a pending timer must not keep the process alive
     this.timer.unref?.();
   }
 
@@ -109,7 +109,7 @@ export class Transport {
     }
   }
 
-  /** Envía un lote con reintentos; lo que no se pueda entregar se descarta con aviso a `onError`. */
+  /** Sends a batch with retries; whatever can't be delivered is dropped, notifying `onError`. */
   private async deliver(batch: MonitoringEvent[]): Promise<void> {
     let remaining = batch;
 
@@ -117,7 +117,7 @@ export class Transport {
       const outcome = await this.send(remaining);
 
       if (outcome.kind === 'no-batch') {
-        this.batchSupported = false; // servidor sin /events/batch: se envían de a uno
+        this.batchSupported = false; // server without /events/batch: events are sent one by one
         continue;
       }
 
@@ -131,7 +131,7 @@ export class Transport {
 
       if (outcome.kind === 'drop') {
         this.dropped += outcome.dropped;
-        this.options.onError(new Error(`Monitoring: lote descartado (${outcome.reason})`));
+        this.options.onError(new Error(`Monitoring: batch dropped (${outcome.reason})`));
         if (remaining.length === 0) return;
         attempt = -1;
         continue;
@@ -140,7 +140,7 @@ export class Transport {
       // retry
       if (attempt >= this.options.maxRetries) {
         this.dropped += remaining.length;
-        this.options.onError(new Error(`Monitoring: ${remaining.length} evento(s) descartado(s) tras ${attempt + 1} intentos (${outcome.reason})`));
+        this.options.onError(new Error(`Monitoring: ${remaining.length} event(s) dropped after ${attempt + 1} attempts (${outcome.reason})`));
         return;
       }
 
@@ -153,13 +153,13 @@ export class Transport {
       return this.post('/api/v1/events/batch', { events }, events.length, true);
     }
 
-    // sin lote: se envían de a uno; ante el primer fallo se informa cuántos se entregaron
+    // without batch: sent one by one; on the first failure, reports how many were delivered
     let consumed = 0;
     for (const event of events) {
       const outcome = await this.post('/api/v1/events', event, 1, false);
 
       if (outcome.kind === 'drop') {
-        // el evento que falló sale de la cola junto con los ya entregados
+        // the failed event leaves the queue along with those already delivered
         return { kind: 'drop', consumed: consumed + 1, dropped: 1, reason: outcome.reason };
       }
       if (outcome.kind === 'retry') {
@@ -185,7 +185,7 @@ export class Transport {
         this.options.timeoutMs,
       );
     } catch (error) {
-      return { kind: 'retry', consumed: 0, reason: error instanceof Error ? error.message : 'error de red' };
+      return { kind: 'retry', consumed: 0, reason: error instanceof Error ? error.message : 'network error' };
     }
 
     const status = response.status;
@@ -196,7 +196,7 @@ export class Transport {
       return { kind: 'retry', consumed: 0, reason: `HTTP ${status}`, retryAfterMs: retryAfter(response.retryAfter) };
     }
 
-    // 401/403 (clave o app inactiva), 422 (payload inválido): reintentar no lo arregla
+    // 401/403 (inactive key or app), 422 (invalid payload): retrying won't fix it
     return { kind: 'drop', consumed: count, dropped: count, reason: `HTTP ${status}` };
   }
 }
