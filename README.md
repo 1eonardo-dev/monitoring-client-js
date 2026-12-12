@@ -20,12 +20,6 @@ adaptadores para **Express**, **Fastify**, **NestJS** y **Next.js**.
 npm install @1eonardo-dev/monitoring-client
 ```
 
-> Mientras no esté publicado en npm, instálalo directamente desde GitHub (se compila solo al instalar):
->
-> ```bash
-> npm install github:1eonardo-dev/monitoring-client-js
-> ```
-
 Necesitas la **URL** del servidor de monitoreo y la **API Key** de tu aplicación (se genera en el
 panel de la plataforma). Registra la aplicación con plataforma **JavaScript**.
 
