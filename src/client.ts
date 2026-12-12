@@ -1,4 +1,5 @@
 import { computeFingerprint } from './fingerprint.js';
+import { fetchSender, nodeSender } from './http.js';
 import { describeRequest, type RequestLike } from './request.js';
 import { DEFAULT_SCRUB_KEYS, sanitize } from './sanitize.js';
 import { currentScope, newScope, runWithScope, type Scope } from './scope.js';
@@ -34,13 +35,14 @@ export class MonitoringClient {
     };
     this.scrubKeys = options.scrubKeys ?? DEFAULT_SCRUB_KEYS;
 
-    const fetchImpl = options.fetch ?? (typeof fetch === 'function' ? fetch : undefined);
-
-    // sin URL, clave o fetch no se puede enviar: el cliente queda inerte en vez de lanzar
-    if (!options.url || !options.apiKey || !fetchImpl) {
-      this.report(new Error('Monitoring: faltan `url`, `apiKey` o `fetch`; el cliente quedó desactivado.'));
+    // sin URL o clave no se puede enviar: el cliente queda inerte en vez de lanzar
+    if (!options.url || !options.apiKey) {
+      this.report(new Error('Monitoring: faltan `url` o `apiKey`; el cliente quedó desactivado.'));
       return;
     }
+
+    // `fetch` (el inyectado o el global de Node 18+); sin él, http/https de Node (hasta Node 14)
+    const send = options.fetch ? fetchSender(options.fetch) : typeof fetch === 'function' ? fetchSender(fetch) : nodeSender();
 
     this.transport = new Transport({
       baseUrl: options.url.replace(/\/+$/, ''),
@@ -50,7 +52,7 @@ export class MonitoringClient {
       flushIntervalMs: options.flushIntervalMs ?? 2000,
       maxQueueSize: Math.max(1, options.maxQueueSize ?? 100),
       maxRetries: options.maxRetries ?? 3,
-      fetch: fetchImpl,
+      send,
       onError: (error) => this.report(error),
     });
 

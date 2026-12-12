@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { builtinModules } from 'node:module';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -20,10 +21,10 @@ function specifiers(file: string): string[] {
 describe('aislamiento del núcleo', () => {
   const files = sources(join(ROOT, 'src'));
 
-  it('ningún archivo importa un framework: solo rutas relativas y módulos de Node', () => {
+  it('ningún archivo importa un framework: solo rutas relativas y módulos que trae Node', () => {
     for (const file of files) {
       for (const spec of specifiers(file)) {
-        expect(spec.startsWith('.') || spec.startsWith('node:'), `${file} importa «${spec}»`).toBe(true);
+        expect(spec.startsWith('.') || builtinModules.includes(spec), `${file} importa «${spec}»`).toBe(true);
       }
     }
   });

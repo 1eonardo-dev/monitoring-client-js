@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash } from 'crypto';
 
 /**
  * Huella de agrupación calculada en el cliente: nombre del error + sus primeros

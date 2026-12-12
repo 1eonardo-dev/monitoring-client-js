@@ -6,7 +6,7 @@ una **plataforma de monitoreo de errores** (por HTTP). Es el equivalente de los 
 [`monitoring-client-legacy`](https://github.com/1eonardo-dev/monitoring-client-legacy)), con
 adaptadores para **Express**, **Fastify**, **NestJS** y **Next.js**.
 
-- Sin dependencias de runtime. Node.js **20 o superior** (usa `fetch` nativo). ESM y CommonJS, con tipos.
+- Sin dependencias de runtime. Node.js **14 o superior** (`fetch` nativo si existe; si no, `http`/`https`). ESM y CommonJS, con tipos.
 - **Nunca lanza**: si la red o el servidor fallan, el error va a `onError` y tu app sigue funcionando.
 - Acumula los errores y los envía **por lotes** (`POST /api/v1/events/batch`), con reintentos
   (429, 5xx, red) que respetan `Retry-After`.
@@ -148,7 +148,7 @@ Por defecto los adaptadores **no reportan errores HTTP < 500** (400, 404...); c�
 | `dedupeWindowMs` | `0` | Ignora un error idéntico visto hace menos de N ms (apagado: el servidor cuenta las repeticiones). |
 | `flushOnExit` | `true` | Envía lo pendiente al quedarse el proceso sin trabajo. |
 | `onError` | — | Recibe los fallos internos del cliente. |
-| `fetch` | `globalThis.fetch` | Implementación de `fetch` (pruebas, proxies). |
+| `fetch` | `globalThis.fetch` | Implementación de `fetch` (pruebas, proxies). Sin ella y sin `fetch` global (Node < 18), se usa `http`/`https`. |
 
 ### Datos sensibles
 
@@ -161,6 +161,31 @@ cadena y 256 KB en total; nunca descarta `stack`).
 
 Antes de terminar, vacía la cola: `await flush(3000)` (o `await close()`). Con `captureUncaught`
 ya se hace al capturar un error fatal.
+
+## Versiones de Node
+
+El cliente funciona desde **Node.js 14**. Cómo envía depende de la versión:
+
+| Node | Envío | Notas |
+|---|---|---|
+| 18 o superior | `fetch` nativo | — |
+| 14 a 17 | módulos `http`/`https` de Node (sin dependencias) | Se elige solo cuando no hay `fetch`; mismo comportamiento: lotes, reintentos, `Retry-After`, timeout. |
+
+La opción `fetch` de `init()` sigue permitiendo pasar tu propia implementación en cualquier versión.
+
+> **Política de versiones.** Node 14, 15 y 16 ya no reciben soporte de la comunidad de Node
+> (14 y 16 terminaron en 2023, y 18 en abril de 2025). Se mantienen en la **1.0** para que los
+> proyectos viejos puedan adoptar el cliente, pero es un soporte de transición:
+>
+> - **1.1.0:** avisará en consola al arrancar con Node anterior a 18.
+> - **2.0.0:** subirá el mínimo a Node 20 (y quitará el transporte `http`/`https`). Los proyectos que
+>   sigan en Node viejo quedarán en la rama 1.x.
+>
+> La base de ese cambio está guardada en la rama `feature/node-20-minimum`.
+
+Las herramientas de desarrollo (vitest, tsup) necesitan Node 20+, así que el CI compila y prueba el
+paquete ahí, y el resultado compilado se ejecuta con una prueba de humo en **Node 14, 16 y 18**
+(`npm run smoke`).
 
 ## Compatibilidad con el servidor
 
@@ -180,8 +205,9 @@ npm ci
 npm run check      # typecheck + pruebas + build
 ```
 
-El CI corre el paquete en Node 20, 22 y 24 y comprueba que los cinco entry points
-(`index`, `express`, `fastify`, `nest`, `next`) cargan **sin ningún framework instalado**.
+El CI corre el paquete en Node 20, 22 y 24, comprueba que los cinco entry points
+(`index`, `express`, `fastify`, `nest`, `next`) cargan **sin ningún framework instalado**, y ejecuta el
+resultado compilado en Node 14, 16 y 18 (`npm run smoke`).
 
 ## Licencia
 

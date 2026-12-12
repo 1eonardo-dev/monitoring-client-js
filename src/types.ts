@@ -67,7 +67,10 @@ export interface MonitoringOptions {
   captureUncaught?: boolean;
   /** Envía lo pendiente antes de que el proceso termine. Por defecto `true`. */
   flushOnExit?: boolean;
-  /** Para pruebas o proxies: implementación de `fetch`. */
+  /**
+   * Implementación de `fetch`. Por defecto, el global (Node 18+); en Node anterior se usan los módulos
+   * `http`/`https`, sin dependencias. Sirve para pruebas o para pasar un `fetch` con proxy.
+   */
   fetch?: typeof fetch;
   /** Se llama con los fallos internos del cliente (que nunca se lanzan). */
   onError?: (error: unknown) => void;

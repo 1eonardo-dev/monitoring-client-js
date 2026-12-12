@@ -1,3 +1,4 @@
+import type { HttpResponse, Sender } from './http.js';
 import type { MonitoringEvent } from './types.js';
 
 export interface TransportOptions {
@@ -9,7 +10,7 @@ export interface TransportOptions {
   flushIntervalMs: number;
   maxQueueSize: number;
   maxRetries: number;
-  fetch: typeof fetch;
+  send: Sender;
   onError: (error: unknown) => void;
 }
 
@@ -174,27 +175,25 @@ export class Transport {
   }
 
   private async post(path: string, body: unknown, count: number, isBatch: boolean): Promise<Outcome> {
-    let response: Response;
+    let response: HttpResponse;
 
     try {
-      response = await this.options.fetch(`${this.options.baseUrl}${path}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-API-KEY': this.options.apiKey },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(this.options.timeoutMs),
-      });
+      response = await this.options.send(
+        `${this.options.baseUrl}${path}`,
+        JSON.stringify(body),
+        { 'Content-Type': 'application/json', Accept: 'application/json', 'X-API-KEY': this.options.apiKey },
+        this.options.timeoutMs,
+      );
     } catch (error) {
       return { kind: 'retry', consumed: 0, reason: error instanceof Error ? error.message : 'error de red' };
     }
 
     const status = response.status;
-    // no hace falta el cuerpo; se descarta para liberar la conexión
-    void response.body?.cancel().catch(() => undefined);
 
     if (status >= 200 && status < 300) return { kind: 'ok', consumed: count };
     if (isBatch && status === 404) return { kind: 'no-batch' };
     if (status === 429 || status >= 500) {
-      return { kind: 'retry', consumed: 0, reason: `HTTP ${status}`, retryAfterMs: retryAfter(response) };
+      return { kind: 'retry', consumed: 0, reason: `HTTP ${status}`, retryAfterMs: retryAfter(response.retryAfter) };
     }
 
     // 401/403 (clave o app inactiva), 422 (payload inválido): reintentar no lo arregla
@@ -202,8 +201,7 @@ export class Transport {
   }
 }
 
-function retryAfter(response: Response): number | undefined {
-  const header = response.headers.get('retry-after');
+function retryAfter(header: string | null): number | undefined {
   if (!header) return undefined;
 
   const seconds = Number(header);
@@ -212,6 +210,7 @@ function retryAfter(response: Response): number | undefined {
   const date = Date.parse(header);
   return Number.isNaN(date) ? undefined : Math.min(MAX_BACKOFF_MS, Math.max(0, date - Date.now()));
 }
+
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

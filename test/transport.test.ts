@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchSender } from '../src/http.js';
 import { Transport } from '../src/transport.js';
 import type { MonitoringEvent } from '../src/types.js';
 import { fakeFetch } from './helpers.js';
@@ -16,7 +17,7 @@ function make(replies: Parameters<typeof fakeFetch>[0], extra: Partial<Construct
     flushIntervalMs: 60_000,
     maxQueueSize: 100,
     maxRetries: 2,
-    fetch: fn,
+    send: fetchSender(fn),
     onError: (e) => errors.push(e),
     ...extra,
   });

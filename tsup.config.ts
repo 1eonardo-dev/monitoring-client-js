@@ -13,7 +13,7 @@ export default defineConfig({
   format: ['esm', 'cjs'],
   dts: true,
   clean: true,
-  target: 'node20',
+  target: 'node14',
   platform: 'node',
   splitting: true,
   sourcemap: true,
